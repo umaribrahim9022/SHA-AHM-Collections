@@ -1,82 +1,83 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { ArrowLeft, ArrowRight, Loader2, Sparkles, X } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { ArrowRight, ArrowUpRight, Eye, Loader2, Sparkles, X } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import ProductCard from './ProductsCrad';
 import { cachedGet } from '../utils/apiClient';
 
+const MONOGRAM_THEMES = [
+  'from-[#244454] via-[#172c37] to-[#0b1218]',
+  'from-[#3b6073] via-[#223b49] to-[#101c24]',
+  'from-[#467286] via-[#294756] to-[#121f27]',
+  'from-[#2b3f4c] via-[#1c2b35] to-[#0c1318]',
+];
+
+const isPlaceholderImage = (url) => {
+  if (!url || typeof url !== 'string') return true;
+  const lower = url.trim().toLowerCase();
+  return (
+    !lower ||
+    lower.includes('placehold.co') ||
+    lower.includes('placeholder') ||
+    lower.startsWith('data:image/svg')
+  );
+};
+
 const CategoryGrid = ({ initialCategories = [] }) => {
   const [fetchedCategories, setFetchedCategories] = useState([]);
   const categories = initialCategories.length > 0 ? initialCategories : fetchedCategories;
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const safeActiveIdx = activeIdx < categories.length ? activeIdx : 0;
+  const [failedImgIds, setFailedImgIds] = useState({});
 
-  // Inline Quick View state (horizontal product row below carousel)
+  // Inline Quick View state (horizontal product row below accordion)
   const [quickViewCategory, setQuickViewCategory] = useState(null);
   const [quickViewProducts, setQuickViewProducts] = useState([]);
   const [isQuickViewLoading, setIsQuickViewLoading] = useState(false);
   const quickViewCache = useRef({});
   const quickViewRef = useRef(null);
 
-  const touchStartX = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     if (initialCategories.length > 0) return;
-    let active = true;
-    cachedGet('/categories', 120_000)
-      .then((res) => {
-        if (!active) return;
-        if (res?.success && Array.isArray(res.data)) {
-          setFetchedCategories(res.data);
+
+    let isMounted = true;
+    const fetchCategories = async () => {
+      try {
+        const res = await cachedGet('/categories', 120_000);
+        if (isMounted) {
+          setFetchedCategories(Array.isArray(res.data?.categories) ? res.data.categories : []);
         }
-      })
-      .catch((error) => {
-        console.error('Failed to fetch categories:', error);
-      });
+      } catch (err) {
+        console.error('Failed to fetch categories:', err);
+      }
+    };
+
+    fetchCategories();
     return () => {
-      active = false;
+      isMounted = false;
     };
   }, [initialCategories.length]);
 
-  const total = categories.length;
-
-  const handlePrev = useCallback(() => {
-    if (total === 0) return;
-    setActiveIndex((prev) => (prev - 1 + total) % total);
-  }, [total]);
-
-  const handleNext = useCallback(() => {
-    if (total === 0) return;
-    setActiveIndex((prev) => (prev + 1) % total);
-  }, [total]);
-
-  useEffect(() => {
-    if (total <= 1 || isPaused) return;
-    const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % total);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [total, isPaused]);
-
   const handleExploreClick = (categoryId) => {
+    if (!categoryId) return;
     navigate(`/category/${categoryId}`);
   };
 
   const handleQuickViewClick = async (cat) => {
-    const catId = cat.id || cat._id;
+    const catId = cat?.id || cat?._id;
     if (!catId) return;
 
-    // Toggle off if clicking the same active quick view category
-    if (quickViewCategory && (quickViewCategory.id || quickViewCategory._id) === catId) {
+    if ((quickViewCategory?.id || quickViewCategory?._id) === catId) {
       setQuickViewCategory(null);
+      setQuickViewProducts([]);
       return;
     }
 
     setQuickViewCategory(cat);
-
     setTimeout(() => {
       quickViewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, 80);
+    }, 60);
 
     if (quickViewCache.current[catId]) {
       setQuickViewProducts(quickViewCache.current[catId]);
@@ -86,265 +87,336 @@ const CategoryGrid = ({ initialCategories = [] }) => {
     setIsQuickViewLoading(true);
     try {
       const res = await cachedGet(`/categories/${catId}/products`, 60_000);
-      const raw = res?.products || res?.data || [];
-      const mapped = raw.map((item) => ({
-        id: item.id || item._id,
-        title: item.title || item.name,
-        description: item.description,
-        price: item.finalPrice || item.price,
-        oldPrice: item.price || item.oldPrice,
-        productImg: item.productImg,
-        images: item.images,
-        badge: item.badge || (item.Discount ? `${item.Discount}% OFF` : null),
-        categoryName: cat.name,
-      }));
-      quickViewCache.current[catId] = mapped;
-      setQuickViewProducts(mapped);
+      const products = Array.isArray(res.data?.products)
+        ? res.data.products
+        : Array.isArray(res.data)
+          ? res.data
+          : [];
+      quickViewCache.current[catId] = products;
+      setQuickViewProducts(products);
     } catch (err) {
-      console.error('Failed to load category quick view:', err);
+      console.error('Quick view category fetch error:', err);
       setQuickViewProducts([]);
     } finally {
       setIsQuickViewLoading(false);
     }
   };
 
-  const getOffset = (index) => {
-    if (total === 0) return 0;
-    let diff = index - activeIndex;
-    if (diff > total / 2) diff -= total;
-    if (diff < -total / 2) diff += total;
-    return diff;
-  };
+  if (categories.length === 0) {
+    return null;
+  }
 
-  const handleTouchStart = (e) => {
-    touchStartX.current = e.touches[0].clientX;
-  };
+  const totalPad = String(categories.length).padStart(2, '0');
 
-  const handleTouchEnd = (e) => {
-    if (touchStartX.current === null) return;
-    const delta = e.changedTouches[0].clientX - touchStartX.current;
-    if (Math.abs(delta) > 40) {
-      if (delta < 0) handleNext();
-      else handlePrev();
+  const renderPanelBackground = (cat, idx, isActive) => {
+    const catId = cat?.id || cat?._id || idx;
+    const hasRealImg = !isPlaceholderImage(cat?.CategoryImg) && !failedImgIds[catId];
+    const initial = (cat?.Name || 'S').trim().charAt(0).toUpperCase();
+    const themeGrad = MONOGRAM_THEMES[idx % MONOGRAM_THEMES.length];
+
+    if (hasRealImg) {
+      return (
+        <img
+          src={cat.CategoryImg}
+          alt={cat.Name}
+          loading="lazy"
+          onError={() => setFailedImgIds((prev) => ({ ...prev, [catId]: true }))}
+          className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${
+            isActive
+              ? 'scale-105 brightness-95'
+              : 'scale-100 brightness-60 group-hover:brightness-80'
+          }`}
+        />
+      );
     }
-    touchStartX.current = null;
+
+    return (
+      <div
+        className={`absolute inset-0 bg-gradient-to-br ${themeGrad} flex items-center justify-center transition-all duration-700 ${
+          isActive ? 'scale-105 brightness-100' : 'scale-100 brightness-75 group-hover:brightness-95'
+        }`}
+      >
+        <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-[#83b2c7]/15 blur-2xl pointer-events-none" />
+        <span
+          className={`font-serif font-bold select-none text-white/10 transition-all duration-700 ${
+            isActive ? 'text-[11rem]' : 'text-6xl'
+          }`}
+        >
+          {initial}
+        </span>
+      </div>
+    );
   };
-
-  if (total === 0) return null;
-
-  const activeCategory = categories[activeIndex] || categories[0];
 
   return (
-    <section id="categories" className="py-12 w-full px-4 sm:px-6 lg:px-10">
-      <div
-        className="relative py-4 sm:py-6"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowLeft') handlePrev();
-          if (e.key === 'ArrowRight') handleNext();
-        }}
-      >
-        {/* Header */}
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8 sm:mb-10">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-orange-500">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      {/* Editorial Section Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <div className="flex items-center gap-2.5 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#467286] dark:text-[#83b2c7]">
               Curated Collections
-            </p>
-            <h2
-              className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1"
-              style={{ fontFamily: "'Playfair Display', serif" }}
-            >
-              Shop by Categories
-            </h2>
+            </span>
+            <span className="inline-flex items-center justify-center px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[#467286]/15 text-[#244454] dark:bg-[#83b2c7]/20 dark:text-[#f5f2ea] border border-[#467286]/25 dark:border-[#83b2c7]/30">
+              {categories.length}
+            </span>
           </div>
-          <Link
-            to="/new-arrivals"
-            className="text-xs font-bold text-gray-500 hover:text-orange-500 inline-flex items-center gap-1.5 transition-colors"
-          >
-            Explore New Arrivals <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#142029] dark:text-[#f5f2ea] tracking-tight">
+            Shop by Categories
+          </h2>
         </div>
 
-        {/* 3D Coverflow Stage */}
-        <div
-          className="relative mx-auto h-[460px] sm:h-[510px] w-full max-w-6xl flex items-center justify-center select-none overflow-hidden"
-          style={{ perspective: '1300px' }}
-        >
-          {categories.map((cat, idx) => {
-            const offset = getOffset(idx);
-            const isCenter = offset === 0;
-            const isLeft = offset === -1;
-            const isRight = offset === 1;
-            const isVisible = isCenter || isLeft || isRight;
-            const isQuickViewOpen =
-              quickViewCategory && (quickViewCategory.id || quickViewCategory._id) === (cat.id || cat._id);
+        <div className="flex items-center gap-4">
+          <span className="hidden lg:inline-block text-xs text-gray-500 dark:text-[#b4c8d4]/80">
+            Hover or click any blade to inspect
+          </span>
+          <Link
+            to="/new-arrivals"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#467286] dark:text-[#83b2c7] hover:text-[#244454] dark:hover:text-[#f5f2ea] transition-colors group"
+          >
+            <span>Explore New Arrivals</span>
+            <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+          </Link>
+        </div>
+      </div>
 
-            let transform = 'translateX(0%) scale(0.72) rotateY(0deg)';
-            let zIndex = 5;
-            let opacity = 0;
+      {/* Desktop: Interactive Expanding Runway Accordion */}
+      <div className="hidden lg:flex h-[490px] w-full gap-2.5">
+        {categories.map((cat, idx) => {
+          const catId = cat.id || cat._id || idx;
+          const isActive = idx === safeActiveIdx;
+          const numStr = String(idx + 1).padStart(2, '0');
 
-            if (isCenter) {
-              transform = 'translateX(0%) scale(1) rotateY(0deg)';
-              zIndex = 30;
-              opacity = 1;
-            } else if (isLeft) {
-              transform = 'translateX(-118%) scale(0.9) rotateY(16deg)';
-              zIndex = 20;
-              opacity = 0.78;
-            } else if (isRight) {
-              transform = 'translateX(118%) scale(0.9) rotateY(-16deg)';
-              zIndex = 20;
-              opacity = 0.78;
-            }
-
-            return (
-              <div
-                key={cat.id || idx}
-                role="button"
-                tabIndex={isVisible ? 0 : -1}
-                aria-label={`${cat.name} category`}
-                onClick={() => {
-                  if (isCenter) {
+          return (
+            <div
+              key={catId}
+              role="button"
+              tabIndex={0}
+              aria-expanded={isActive}
+              onMouseEnter={() => setActiveIdx(idx)}
+              onClick={() => (isActive ? handleExploreClick(cat.id) : setActiveIdx(idx))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (isActive) {
                     handleExploreClick(cat.id);
                   } else {
-                    setActiveIndex(idx);
+                    setActiveIdx(idx);
                   }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    if (isCenter) handleExploreClick(cat.id);
-                    else setActiveIndex(idx);
-                  }
-                }}
-                style={{
-                  transform,
-                  zIndex,
-                  opacity,
-                  transformStyle: 'preserve-3d',
-                  transition: 'transform 550ms cubic-bezier(0.22, 1, 0.36, 1), opacity 450ms ease',
-                }}
-                className={`absolute w-[258px] sm:w-[300px] rounded-[24px] p-3.5 bg-white dark:bg-[#240913] border ${
-                  isCenter
-                    ? 'border-orange-300/70 dark:border-[#e0a458]/35 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.22)] dark:shadow-[0_28px_70px_-12px_rgba(0,0,0,0.9)] cursor-pointer'
-                    : 'border-gray-200 dark:border-white/10 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.16)] dark:shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)] cursor-pointer hover:opacity-85'
-                } ${!isVisible ? 'pointer-events-none' : ''} focus:outline-none focus:ring-2 focus:ring-[#e0a458]`}
-              >
-                {/* Portrait Image */}
-                <div className="relative aspect-[3/3.6] w-full rounded-[16px] overflow-hidden bg-gray-100 dark:bg-[#24171b]">
-                  <img
-                    src={cat.CategoryImg || '/logo.jpg'}
-                    alt={cat.name}
-                    className={`w-full h-full object-cover transition-transform duration-700 ${
-                      isCenter ? 'scale-100 hover:scale-105' : 'scale-100 brightness-90 dark:brightness-75'
-                    }`}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/25 dark:from-[#1b1114]/65 via-transparent to-transparent" />
+                }
+              }}
+              className={`group relative overflow-hidden rounded-3xl border cursor-pointer transition-[flex-grow,border-color,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isActive
+                  ? 'flex-[3.5] border-[#467286] dark:border-[#d4af37]/70 shadow-2xl shadow-[#467286]/25 dark:shadow-[#d4af37]/20'
+                  : 'flex-[0.55] hover:flex-[0.75] border-gray-200 dark:border-[#9e8289]/25'
+              }`}
+            >
+              {renderPanelBackground(cat, idx, isActive)}
+
+              {/* Gradient Scrim */}
+              <div
+                className={`absolute inset-0 transition-opacity duration-500 ${
+                  isActive
+                    ? 'bg-gradient-to-t from-[#12060b]/95 via-[#12060b]/35 to-[#12060b]/20'
+                    : 'bg-gradient-to-t from-[#12060b]/90 via-[#12060b]/50 to-[#12060b]/40'
+                }`}
+              />
+
+              {/* Expanded Overlay Content */}
+              {isActive ? (
+                <div className="relative z-10 h-full flex flex-col justify-between p-7">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-3 py-1 rounded-full text-xs font-semibold tracking-wider bg-black/40 backdrop-blur-md text-[#f5f2ea] border border-white/15">
+                      {numStr} / {totalPad}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-widest bg-[#467286]/80 backdrop-blur-md text-white border border-white/20">
+                      <Sparkles className="w-3 h-3" />
+                      Featured Category
+                    </span>
+                  </div>
+
+                  <div className="max-w-lg">
+                    <h3 className="text-3xl font-serif font-bold text-white mb-2 tracking-tight drop-shadow">
+                      {cat.Name}
+                    </h3>
+                    <p className="text-sm text-white/80 line-clamp-2 mb-5 leading-relaxed">
+                      {cat.Description ||
+                        'Explore handcrafted designer couture and seasonal silhouettes tailored for memorable occasions.'}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleExploreClick(cat.id);
+                        }}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#f6f1e2] text-[#142029] hover:bg-white shadow-lg transition-all duration-300 cursor-pointer"
+                      >
+                        <span>Explore Collection</span>
+                        <ArrowUpRight className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleQuickViewClick(cat);
+                        }}
+                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold backdrop-blur-md border transition-all duration-300 cursor-pointer ${
+                          (quickViewCategory?.id || quickViewCategory?._id) === catId
+                            ? 'bg-[#467286] text-white border-[#83b2c7]'
+                            : 'bg-white/15 hover:bg-white/25 text-white border-white/25'
+                        }`}
+                      >
+                        <Eye className="w-4 h-4" />
+                        <span>Quick view</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
+              ) : (
+                /* Collapsed Vertical Blade Content */
+                <div className="relative z-10 h-full flex flex-col items-center justify-between py-6 px-2">
+                  <span className="text-xs font-bold tracking-widest text-white/75">
+                    {numStr}
+                  </span>
 
-                {/* Card Details */}
-                <div className="pt-4 pb-1.5 px-1 text-center">
-                  <h3
-                    className="text-lg sm:text-[21px] font-semibold text-gray-900 dark:text-[#f7f2ec] truncate tracking-wide"
-                    style={{ fontFamily: "'Playfair Display', serif" }}
-                  >
-                    {cat.name}
-                  </h3>
-                  <p className="text-xs text-orange-600 dark:text-[#e0a458] font-medium mt-1 truncate">
-                    {cat.description || 'Signature Sha Ahm Collection'}
-                  </p>
+                  <span className="[writing-mode:vertical-rl] rotate-180 font-serif text-sm font-semibold tracking-widest uppercase text-white/85 whitespace-nowrap">
+                    {cat.Name}
+                  </span>
 
-                  {/* Two Pill Action Buttons */}
-                  <div className="mt-4 flex items-center justify-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleExploreClick(cat.id);
-                      }}
-                      className="flex-1 py-2.5 px-3 rounded-full bg-[#e0a458] hover:bg-[#eab56d] text-[#1a1012] text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      Explore
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveIndex(idx);
-                        handleQuickViewClick(cat);
-                      }}
-                      className={`flex-1 py-2.5 px-3 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
-                        isQuickViewOpen
-                          ? 'bg-orange-500 text-white border-orange-500'
-                          : 'bg-transparent hover:bg-gray-100 dark:hover:bg-white/10 text-gray-800 dark:text-[#f3ece4] border-gray-300 dark:border-white/20'
-                      }`}
-                    >
-                      Quick view
-                    </button>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#83b2c7]/70 group-hover:scale-150 transition-transform" />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Mobile / Tablet: Interactive Vertical Runway Accordion */}
+      <div className="flex flex-col gap-3 lg:hidden">
+        {categories.map((cat, idx) => {
+          const catId = cat.id || cat._id || idx;
+          const isActive = idx === safeActiveIdx;
+          const numStr = String(idx + 1).padStart(2, '0');
+
+          if (isActive) {
+            return (
+              <div
+                key={catId}
+                className="relative h-[340px] w-full overflow-hidden rounded-3xl border border-[#467286] dark:border-[#d4af37]/70 shadow-xl transition-all duration-500"
+              >
+                {renderPanelBackground(cat, idx, true)}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#12060b]/95 via-[#12060b]/40 to-[#12060b]/20" />
+
+                <div className="relative z-10 h-full flex flex-col justify-between p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/40 backdrop-blur-md text-[#f5f2ea] border border-white/15">
+                      {numStr} / {totalPad}
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-[#467286]/85 text-white">
+                      <Sparkles className="w-3 h-3" />
+                      Featured
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-2xl font-serif font-bold text-white mb-1.5">
+                      {cat.Name}
+                    </h3>
+                    <p className="text-xs text-white/80 line-clamp-2 mb-4">
+                      {cat.Description ||
+                        'Explore handcrafted designer couture tailored for your special occasions.'}
+                    </p>
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleExploreClick(cat.id);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#f6f1e2] text-[#142029] hover:bg-white transition-colors"
+                      >
+                        <span>Explore</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleQuickViewClick(cat);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white/15 backdrop-blur-md text-white border border-white/25 hover:bg-white/25 transition-colors"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Quick view</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             );
-          })}
-        </div>
+          }
 
-        {/* Circular Prev / Next Controls */}
-        <div className="relative z-10 mt-6 flex flex-col items-center gap-3">
-          <div className="flex items-center justify-center gap-3">
+          return (
             <button
+              key={catId}
               type="button"
-              onClick={handlePrev}
-              aria-label="Previous category"
-              className="w-11 h-11 rounded-full border border-gray-300 bg-white hover:bg-[#e0a458] hover:border-[#e0a458] hover:text-[#140d0f] text-gray-800 flex items-center justify-center shadow-sm transition-all cursor-pointer"
+              onClick={() => setActiveIdx(idx)}
+              className="group relative h-16 w-full overflow-hidden rounded-2xl border border-gray-200 dark:border-[#9e8289]/25 flex items-center justify-between px-5 text-left transition-all duration-300 hover:border-[#467286] dark:hover:border-[#d4af37]/50 cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next category"
-              className="w-11 h-11 rounded-full border border-gray-300 bg-white hover:bg-[#e0a458] hover:border-[#e0a458] hover:text-[#140d0f] text-gray-800 flex items-center justify-center shadow-sm transition-all cursor-pointer"
-            >
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
+              {renderPanelBackground(cat, idx, false)}
+              <div className="absolute inset-0 bg-[#12060b]/75 group-hover:bg-[#12060b]/60 transition-colors" />
 
-          <p className="text-xs text-gray-500 font-medium tracking-wide">
-            {activeIndex + 1} / {total} · {activeCategory?.name}
-          </p>
-        </div>
+              <div className="relative z-10 flex items-center gap-3.5">
+                <span className="text-xs font-bold tracking-widest text-[#83b2c7]">
+                  {numStr}
+                </span>
+                <span className="font-serif text-base font-semibold text-white">
+                  {cat.Name}
+                </span>
+              </div>
+
+              <ArrowUpRight className="relative z-10 w-4 h-4 text-white/75 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+            </button>
+          );
+        })}
       </div>
 
-      {/* Inline Quick View Horizontal Row (matches Huge Discounts row) */}
+      {/* Inline Quick View Horizontal Product Strip */}
       {quickViewCategory && (
-        <div ref={quickViewRef} className="mt-10 pt-8 border-t border-gray-200 dark:border-white/10">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div
+          ref={quickViewRef}
+          className="mt-8 rounded-3xl border border-gray-200 dark:border-[#9e8289]/25 bg-[#fcf9f0] dark:bg-[#210d15] p-5 sm:p-7 shadow-lg transition-all duration-300"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
-              <div className="flex items-center gap-2 text-orange-500 font-extrabold text-xs uppercase tracking-wider mb-1">
-                <Sparkles className="w-4 h-4" />
-                Quick View
-              </div>
-              <h3 className="text-2xl font-black text-gray-900">
-                {quickViewCategory.name} Collection
+              <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#467286] dark:text-[#83b2c7]">
+                Quick Preview
+              </span>
+              <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#142029] dark:text-[#f5f2ea]">
+                {quickViewCategory.Name}
               </h3>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => handleExploreClick(quickViewCategory.id || quickViewCategory._id)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#e0a458] hover:bg-[#eab56d] text-[#1a1012] text-xs font-bold transition-colors cursor-pointer"
+                onClick={() => handleExploreClick(quickViewCategory.id)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#467286] hover:bg-[#335a6d] text-white transition-colors cursor-pointer"
               >
-                Explore All <ArrowRight className="w-3.5 h-3.5" />
+                <span>View Full Collection</span>
+                <ArrowUpRight className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 aria-label="Close quick view"
-                onClick={() => setQuickViewCategory(null)}
-                className="p-2 rounded-full border border-gray-200 hover:bg-gray-100 text-gray-600 transition-colors cursor-pointer"
+                onClick={() => {
+                  setQuickViewCategory(null);
+                  setQuickViewProducts([]);
+                }}
+                className="p-2 rounded-full border border-gray-200 dark:border-[#9e8289]/25 text-gray-600 dark:text-[#dfc8d0] hover:bg-gray-100 dark:hover:bg-[#2a111b] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -352,22 +424,25 @@ const CategoryGrid = ({ initialCategories = [] }) => {
           </div>
 
           {isQuickViewLoading ? (
-            <div className="py-12 flex items-center justify-center gap-2 text-sm text-gray-500">
-              <Loader2 className="w-5 h-5 animate-spin text-orange-500" />
-              Loading {quickViewCategory.name} dresses...
+            <div className="flex items-center justify-center py-12 gap-3 text-sm text-[#467286] dark:text-[#83b2c7]">
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span>Loading {quickViewCategory.Name} collection...</span>
             </div>
-          ) : quickViewProducts.length > 0 ? (
-            <div className="flex overflow-x-auto gap-4 pb-4 no-scrollbar scroll-smooth">
+          ) : quickViewProducts.length === 0 ? (
+            <div className="py-10 text-center text-sm text-gray-500 dark:text-[#b4c8d4]">
+              No products currently listed in {quickViewCategory.Name}.
+            </div>
+          ) : (
+            <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory">
               {quickViewProducts.map((product) => (
-                <div key={product.id} className="w-52 shrink-0">
+                <div
+                  key={product.id || product._id}
+                  className="min-w-[240px] max-w-[260px] flex-shrink-0 snap-start"
+                >
                   <ProductCard product={product} />
                 </div>
               ))}
             </div>
-          ) : (
-            <p className="py-8 text-center text-sm text-gray-500">
-              No products found in {quickViewCategory.name} yet.
-            </p>
           )}
         </div>
       )}

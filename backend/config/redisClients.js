@@ -1,9 +1,16 @@
 import Redis from "ioredis";
 
 const redisOptions = {
+  family: 0, // Support IPv6 & IPv4 resolution (required for Railway *.railway.internal)
   maxRetriesPerRequest: 1, // Never hang indefinitely on disconnected Redis
-  connectTimeout: 1500,    // Abort slow socket connection attempts quickly
+  connectTimeout: process.env.REDIS_URL ? 5000 : 1500, // Allow private network handshake on Railway
   retryStrategy(times) {
+    if (process.env.REDIS_URL) {
+      if (times > 6) {
+        return null;
+      }
+      return Math.min(times * 500, 3000);
+    }
     if (times > 2) {
       // Stop retrying quickly to eliminate background connection spam & lag
       return null;

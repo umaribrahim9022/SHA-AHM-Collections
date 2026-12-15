@@ -16,7 +16,7 @@ RUN npm install
 COPY . .
 
 # VITE_BACKEND_URL will be injected at build time via docker-compose build args
-ARG VITE_BACKEND_URL=http://localhost:8000
+ARG VITE_BACKEND_URL=https://shaahm-collections-production.up.railway.app
 ARG VITE_CLOUDINARY_CLOUD_NAME=dv3yodeql
 ARG VITE_CLOUDINARY_UPLOAD_PRESET=ml_default
 ENV VITE_BACKEND_URL=$VITE_BACKEND_URL
@@ -31,12 +31,14 @@ FROM nginx:stable-alpine AS runtime
 # Remove default nginx static assets
 RUN rm -rf /usr/share/nginx/html/*
 
+ENV PORT=8080
+
 # Copy built files
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Use custom nginx config (handles SPA routing)
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Use a templated config so Railway's assigned port is honored
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 
-EXPOSE 80
+EXPOSE 8080
 
 CMD ["nginx", "-g", "daemon off;"]

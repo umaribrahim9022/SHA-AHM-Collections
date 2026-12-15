@@ -243,7 +243,7 @@ const ShopByOccasionLookbook = ({ products = [], categories = [] }) => {
                 key={occ.id}
                 type="button"
                 onClick={() => setActiveOccasionId(occ.id)}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border ${
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-95 cursor-pointer border ${
                   isActive
                     ? 'bg-black text-white border-black shadow-md shadow-black/15 scale-[1.02]'
                     : 'bg-white text-gray-700 border-gray-200 hover:border-orange-400 hover:text-orange-600'
@@ -433,7 +433,7 @@ const ShopByOccasionLookbook = ({ products = [], categories = [] }) => {
           )}
 
           {/* Bottom Quick Occasion Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-1">
             {OCCASION_LOOKS.map((occ) => {
               const isSelected = occ.id === activeOccasionId;
               return (
@@ -441,18 +441,27 @@ const ShopByOccasionLookbook = ({ products = [], categories = [] }) => {
                   key={occ.id}
                   type="button"
                   onClick={() => setActiveOccasionId(occ.id)}
-                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  className={`group relative overflow-hidden p-3 rounded-xl border text-left transition-all duration-300 hover:-translate-y-1 active:scale-[0.98] cursor-pointer ${
                     isSelected
-                      ? 'bg-orange-50 border-orange-400 shadow-xs'
-                      : 'bg-white border-gray-200/80 hover:border-orange-300'
+                      ? 'border-[#e0a458] bg-orange-50 dark:bg-[#310e1b] shadow-md shadow-[#e0a458]/25 ring-1 ring-[#e0a458]/50'
+                      : 'bg-white border-gray-200/80 hover:border-[#e0a458]/70 hover:shadow-md hover:shadow-[#e0a458]/15'
                   }`}
                 >
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-orange-600 block">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-orange-600 dark:text-[#e0a458] block">
                     {occ.shortLabel}
                   </span>
-                  <span className="text-[11px] font-bold text-gray-800 line-clamp-1">
+                  <span
+                    className={`text-[11px] font-bold line-clamp-1 transition-colors duration-200 ${
+                      isSelected
+                        ? 'text-gray-900 dark:text-[#f7d79d]'
+                        : 'text-gray-800 group-hover:text-orange-600 dark:group-hover:text-[#f3c57b]'
+                    }`}
+                  >
                     {occ.name}
                   </span>
+                  {isSelected && (
+                    <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-gradient-to-r from-[#e0a458] to-orange-500" />
+                  )}
                 </button>
               );
             })}

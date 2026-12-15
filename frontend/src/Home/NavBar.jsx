@@ -30,6 +30,17 @@ const Navbar = () => {
     if (typeof window === 'undefined') return false;
     return localStorage.getItem('shaahm-theme') === 'dark';
   });
+  const [isScrolled, setIsScrolled] = useState(
+    () => typeof window !== 'undefined' && window.scrollY > 40
+  );
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 40);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
@@ -158,84 +169,122 @@ const Navbar = () => {
     <>
       <AnnouncementBar />
 
-      <header className="sticky top-0 bg-white/90 dark:bg-[#19060d]/90 backdrop-blur-md z-40 border-b border-gray-200/70 dark:border-white/10">
-        <div className="w-full px-4 sm:px-6 lg:px-10 h-16 sm:h-[72px] flex items-center justify-between gap-6">
+      <header
+        className={`sticky z-40 transition-all duration-300 ease-out ${
+          isScrolled ? 'top-3 px-3 sm:px-6 lg:px-10 pointer-events-none' : 'top-0 px-0'
+        }`}
+      >
+        <div
+          className={`mx-auto flex items-center justify-between gap-3 sm:gap-4 transition-all duration-300 ease-out backdrop-blur-xl ${
+            isScrolled
+              ? 'pointer-events-auto max-w-7xl h-14 sm:h-16 px-3 sm:px-5 rounded-full bg-white/85 dark:bg-[#210d15]/85 border border-[#467286]/20 dark:border-[#d4af37]/25 shadow-[0_12px_36px_-10px_rgba(36,68,84,0.18)] dark:shadow-[0_14px_40px_-10px_rgba(0,0,0,0.65)]'
+              : 'w-full max-w-full h-16 sm:h-[72px] px-4 sm:px-6 lg:px-10 rounded-none bg-white/90 dark:bg-[#19060d]/90 border-b border-gray-200/70 dark:border-white/10 shadow-none'
+          }`}
+        >
 
-          <Link to="/" className="flex items-center gap-2.5 shrink-0">
-            <img src="/logo.jpg" alt="Sha Ahm Collections" className="h-10 w-10 rounded-full object-cover ring-1 ring-orange-300/50 dark:ring-[#e0a458]/40" />
+          <Link to="/" className="flex items-center gap-2 shrink-0 pl-0.5">
+            <img src="/logo.jpg" alt="Sha Ahm Collections" className="h-9 w-9 rounded-full object-cover ring-1 ring-orange-300/50 dark:ring-[#d4af37]/40" />
             <span className="leading-tight">
-              <span className="block text-lg font-medium tracking-wide text-gray-900" style={{fontFamily:"'Playfair Display', serif"}}>Sha Ahm</span>
-              <span className="block text-[10px] italic tracking-widest uppercase text-orange-600 dark:text-[#e0a458]">Collections</span>
+              <span className="block text-base sm:text-lg font-medium tracking-wide text-gray-900 dark:text-[#f5ebe0]" style={{fontFamily:"'Playfair Display', serif"}}>Sha Ahm</span>
+              <span className="block text-[9px] italic tracking-widest uppercase text-orange-600 dark:text-[#d4af37]">Collections</span>
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-7 text-[13px] font-medium tracking-wide text-gray-600">
+          <nav
+            className={`hidden md:flex items-center transition-all duration-300 ${
+              isScrolled
+                ? 'gap-1 p-1 rounded-full bg-[#f6f1e2]/85 dark:bg-[#12060b]/70 border border-[#467286]/15 dark:border-[#9e8289]/20'
+                : 'gap-2 lg:gap-4'
+            }`}
+          >
             <Link
               to="/"
-              className={`transition-colors hover:text-orange-500 ${location.pathname === '/' ? 'text-gray-900 font-semibold' : ''}`}
+              className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-all duration-200 ${
+                location.pathname === '/'
+                  ? 'bg-[#467286] text-white dark:bg-[#d4af37] dark:text-[#12060b] font-semibold shadow-sm'
+                  : 'text-gray-700 dark:text-[#dfc8d0] hover:bg-white/80 dark:hover:bg-[#2a111b] hover:text-[#467286] dark:hover:text-[#d4af37]'
+              }`}
             >
               Home
             </Link>
 
             {/* Categories Hover Dropdown */}
             <div
-              className="relative py-2"
+              className="relative"
               onMouseEnter={() => setIsCatDropdownOpen(true)}
               onMouseLeave={() => setIsCatDropdownOpen(false)}
             >
               <a
                 href="/#categories"
-                className={`inline-flex items-center gap-1 hover:text-orange-500 transition-colors ${location.pathname.startsWith('/category') ? 'text-gray-900 font-semibold' : ''}`}
+                className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-all duration-200 ${
+                  location.pathname.startsWith('/category')
+                    ? 'bg-[#467286] text-white dark:bg-[#d4af37] dark:text-[#12060b] font-semibold shadow-sm'
+                    : 'text-gray-700 dark:text-[#dfc8d0] hover:bg-white/80 dark:hover:bg-[#2a111b] hover:text-[#467286] dark:hover:text-[#d4af37]'
+                }`}
               >
                 Categories
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isCatDropdownOpen ? 'rotate-180 text-orange-500' : ''}`} />
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isCatDropdownOpen ? 'rotate-180' : ''}`} />
               </a>
 
               {isCatDropdownOpen && (
-                <div className="absolute left-0 top-full w-56 bg-white border border-gray-100 shadow-2xl rounded-2xl py-2 z-50">
-                  {categories.length > 0 ? (
-                    categories.map((cat) => (
-                      <button
-                        key={cat.id || cat._id}
-                        type="button"
-                        onClick={() => {
-                          setIsCatDropdownOpen(false);
-                          navigate(`/category/${cat.id || cat._id}`);
-                        }}
-                        className="w-full px-4 py-2.5 text-left text-xs font-medium text-gray-700 hover:bg-orange-50/50 hover:text-orange-500 transition-colors cursor-pointer"
-                      >
-                        <span className="truncate block">{cat.name}</span>
-                      </button>
-                    ))
-                  ) : (
-                    <span className="block px-4 py-2 text-xs text-gray-400">Loading categories...</span>
-                  )}
+                <div className="absolute left-0 top-full pt-2 z-50">
+                  <div className="w-56 bg-white dark:bg-[#210d15] border border-gray-100 dark:border-[#9e8289]/25 shadow-2xl rounded-2xl py-2">
+                    {categories.length > 0 ? (
+                      categories.map((cat) => (
+                        <button
+                          key={cat.id || cat._id}
+                          type="button"
+                          onClick={() => {
+                            setIsCatDropdownOpen(false);
+                            navigate(`/category/${cat.id || cat._id}`);
+                          }}
+                          className="w-full px-4 py-2.5 text-left text-xs font-medium text-gray-700 dark:text-[#dfc8d0] hover:bg-orange-50/50 dark:hover:bg-[#2a111b] hover:text-orange-500 dark:hover:text-[#d4af37] transition-colors cursor-pointer"
+                        >
+                          <span className="truncate block">{cat.name || cat.Name}</span>
+                        </button>
+                      ))
+                    ) : (
+                      <span className="block px-4 py-2 text-xs text-gray-400">Loading categories...</span>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
 
             <Link
               to="/discounts"
-              className={`hover:text-orange-500 transition-colors ${location.pathname === '/discounts' ? 'text-gray-900 font-semibold' : ''}`}
+              className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-all duration-200 ${
+                location.pathname === '/discounts'
+                  ? 'bg-[#467286] text-white dark:bg-[#d4af37] dark:text-[#12060b] font-semibold shadow-sm'
+                  : 'text-gray-700 dark:text-[#dfc8d0] hover:bg-white/80 dark:hover:bg-[#2a111b] hover:text-[#467286] dark:hover:text-[#d4af37]'
+              }`}
             >
               Discounts
             </Link>
             <Link
               to="/trending"
-              className={`hover:text-orange-500 transition-colors ${location.pathname === '/trending' ? 'text-gray-900 font-semibold' : ''}`}
+              className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-all duration-200 ${
+                location.pathname === '/trending'
+                  ? 'bg-[#467286] text-white dark:bg-[#d4af37] dark:text-[#12060b] font-semibold shadow-sm'
+                  : 'text-gray-700 dark:text-[#dfc8d0] hover:bg-white/80 dark:hover:bg-[#2a111b] hover:text-[#467286] dark:hover:text-[#d4af37]'
+              }`}
             >
               Trending
             </Link>
             <Link
               to="/new-arrivals"
-              className={`hover:text-orange-500 transition-colors ${location.pathname === '/new-arrivals' ? 'text-gray-900 font-semibold' : ''}`}
+              className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-all duration-200 ${
+                location.pathname === '/new-arrivals'
+                  ? 'bg-[#467286] text-white dark:bg-[#d4af37] dark:text-[#12060b] font-semibold shadow-sm'
+                  : 'text-gray-700 dark:text-[#dfc8d0] hover:bg-white/80 dark:hover:bg-[#2a111b] hover:text-[#467286] dark:hover:text-[#d4af37]'
+              }`}
             >
               New Arrivals
             </Link>
           </nav>
 
           {/* Search Section */}
-          <div ref={searchRef} className="hidden lg:flex items-center flex-1 max-w-xs relative">
+          <div ref={searchRef} className="hidden lg:flex items-center flex-1 max-w-[230px] relative">
             <div className="relative w-full">
               <input
                 type="text"
@@ -243,7 +292,7 @@ const Navbar = () => {
                 onChange={(e) => handleSearchChange(e.target.value)}
                 onFocus={() => searchQuery.trim() && setShowDropdown(true)}
                 placeholder="Search dresses..."
-                className="w-full bg-gray-50 border border-gray-200 rounded-full py-2 pl-9 pr-8 text-xs focus:outline-none focus:border-orange-500 transition-all"
+                className="w-full bg-[#f6f1e2]/70 dark:bg-[#12060b]/60 border border-[#467286]/20 dark:border-[#9e8289]/25 rounded-full py-1.5 pl-9 pr-8 text-xs focus:outline-none focus:border-[#467286] dark:focus:border-[#d4af37] transition-all"
               />
               <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
 
@@ -311,7 +360,7 @@ const Navbar = () => {
             )}
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-5">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setIsDark((prev) => !prev)}
@@ -481,7 +530,7 @@ const Navbar = () => {
             {isAdmin && (
               <Link
                 to="/dashboard"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-md shadow-orange-500/20 transition-all"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-md shadow-orange-500/20 transition-all"
               >
                 <LayoutDashboard className="w-3.5 h-3.5" />
                 <span>Admin</span>
@@ -503,7 +552,13 @@ const Navbar = () => {
 
         {/* Mobile Navigation Drawer */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-gray-100 bg-white px-6 py-4 space-y-4 shadow-xl">
+          <div
+            className={
+              isScrolled
+                ? 'pointer-events-auto md:hidden mx-auto max-w-7xl mt-2.5 rounded-3xl border border-[#467286]/20 dark:border-[#d4af37]/25 bg-white/95 dark:bg-[#210d15]/95 backdrop-blur-xl px-5 py-4 space-y-4 shadow-2xl'
+                : 'md:hidden border-t border-gray-100 dark:border-white/10 bg-white dark:bg-[#210d15] px-6 py-4 space-y-4 shadow-xl'
+            }
+          >
             <div className="relative">
               <input
                 type="text"

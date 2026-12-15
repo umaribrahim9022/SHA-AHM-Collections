@@ -38,6 +38,7 @@ const Hero = () => {
   const rafRef = useRef(null);
   const lastTimeRef = useRef(null);
   const isDraggingRef = useRef(false);
+  const isHoveredRef = useRef(false);
   const lastPointerXRef = useRef(0);
   const velocityRef = useRef(0);
 
@@ -49,7 +50,7 @@ const Hero = () => {
           if (Math.abs(velocityRef.current) > 0.05) {
             setRotation((prev) => prev + velocityRef.current);
             velocityRef.current *= 0.94;
-          } else {
+          } else if (!isHoveredRef.current) {
             velocityRef.current = 0;
             setRotation((prev) => prev - AUTO_SPIN_DEG_PER_SEC * dt);
           }
@@ -89,10 +90,10 @@ const Hero = () => {
   };
 
   return (
-    <section className="relative min-h-[76vh] flex items-center bg-gradient-to-b from-[#faf4ee] via-white to-[#fdfaf7] dark:bg-[radial-gradient(circle_at_55%_45%,#360d1b_0%,#1e0710_52%,#130409_100%)] py-14 lg:py-20 overflow-hidden">
+    <section className="relative min-h-[76vh] flex items-center bg-gradient-to-b from-[#f6f1e2] via-[#faf6ea] to-[#e4eff2] dark:bg-[radial-gradient(circle_at_55%_45%,#2b0f1b_0%,#12060b_58%,#12060b_100%)] py-14 lg:py-20 overflow-hidden">
       {/* Subtle editorial ambient glow */}
-      <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-orange-300/15 dark:bg-[#e0a458]/10 blur-3xl animate-pulse-glow" />
-      <div className="pointer-events-none absolute -bottom-24 right-0 w-96 h-96 rounded-full bg-red-500/10 dark:bg-[#8a1c3f]/20 blur-3xl animate-pulse-glow" />
+      <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-orange-300/15 dark:bg-[#c76881]/14 blur-3xl animate-pulse-glow" />
+      <div className="pointer-events-none absolute -bottom-24 right-0 w-96 h-96 rounded-full bg-red-500/10 dark:bg-[#d4af37]/10 blur-3xl animate-pulse-glow" />
 
       <div className="relative w-full px-4 sm:px-8 lg:px-14 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
 
@@ -109,17 +110,17 @@ const Hero = () => {
           </h1>
 
           <p
-            className="animate-fade-up text-2xl sm:text-3xl font-normal text-gray-900 dark:text-[#f7f1eb] leading-snug tracking-tight -mt-2"
+            className="animate-fade-up text-2xl sm:text-3xl font-normal text-gray-900 dark:text-[#f5ebe0] leading-snug tracking-tight -mt-2"
             style={{ fontFamily: "'Playfair Display', serif", animationDelay: '80ms' }}
           >
             Bridal &amp; party wear with{' '}
-            <span className="italic text-[#c98838] dark:text-[#e0a458]">
+            <span className="italic text-[#335a6d] dark:text-[#d4af37]">
               quiet glamour.
             </span>
           </p>
 
           <p
-            className="animate-fade-up text-sm sm:text-[15px] text-gray-600 dark:text-[#c7b4ba] max-w-md leading-relaxed"
+            className="animate-fade-up text-sm sm:text-[15px] text-gray-600 dark:text-[#9e8289] max-w-md leading-relaxed"
             style={{ animationDelay: '160ms' }}
           >
             Sha Ahm Collections brings ready-to-wear bridal lehengas, ghararas,
@@ -133,7 +134,7 @@ const Hero = () => {
           >
             <a
               href="#categories"
-              className="px-7 py-3.5 rounded-full bg-[#e0a458] hover:bg-[#eab56d] text-[#1a0a0e] font-semibold text-xs sm:text-[13px] shadow-lg shadow-[#e0a458]/20 hover:-translate-y-0.5 transition-all duration-300"
+              className="px-7 py-3.5 rounded-full bg-[#467286] hover:bg-[#335a6d] text-white dark:bg-[#d4af37] dark:hover:bg-[#e5c258] dark:text-[#12060b] font-semibold text-xs sm:text-[13px] shadow-lg shadow-[#467286]/25 dark:shadow-[#d4af37]/25 hover:-translate-y-0.5 transition-all duration-300"
             >
               Shop the collection
             </a>
@@ -141,7 +142,7 @@ const Hero = () => {
               href="https://wa.me/923371527111"
               target="_blank"
               rel="noreferrer"
-              className="px-7 py-3.5 rounded-full bg-transparent border border-gray-300 dark:border-white/25 text-gray-900 dark:text-[#f7f1eb] hover:bg-gray-100 dark:hover:bg-white/10 font-medium text-xs sm:text-[13px] hover:-translate-y-0.5 transition-all duration-300"
+              className="px-7 py-3.5 rounded-full bg-transparent border border-gray-300 dark:border-[#9e8289]/40 text-gray-900 dark:text-[#f5ebe0] hover:bg-gray-100 dark:hover:bg-white/10 font-medium text-xs sm:text-[13px] hover:-translate-y-0.5 transition-all duration-300"
             >
               WhatsApp Us
             </a>
@@ -197,6 +198,12 @@ const Hero = () => {
           <div
             role="region"
             aria-label="3D spinning dress showcase"
+            onMouseEnter={() => {
+              isHoveredRef.current = true;
+            }}
+            onMouseLeave={() => {
+              isHoveredRef.current = false;
+            }}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
@@ -216,14 +223,14 @@ const Hero = () => {
             >
               {HERO_DRESSES.map((dress, idx) => {
                 const cardAngle = idx * STEP_DEG;
+
                 return (
                   <div
                     key={dress.src}
                     style={{
                       transform: `rotateY(${cardAngle}deg) translateZ(210px)`,
-                      backfaceVisibility: 'visible',
                     }}
-                    className={`absolute inset-0 rounded-2xl overflow-hidden border border-orange-200/70 dark:border-white/15 bg-gradient-to-b ${dress.bg} shadow-[0_20px_45px_-14px_rgba(0,0,0,0.22)] dark:shadow-[0_22px_50px_-14px_rgba(0,0,0,0.65)] flex flex-col`}
+                    className={`group absolute inset-0 rounded-2xl overflow-hidden border border-orange-200/70 dark:border-white/15 bg-gradient-to-b ${dress.bg} shadow-[0_20px_45px_-14px_rgba(0,0,0,0.22)] dark:shadow-[0_22px_50px_-14px_rgba(0,0,0,0.65)] transition-[border-color,box-shadow] duration-300 hover:border-[#e0a458]/70 hover:shadow-[0_26px_60px_-10px_rgba(224,164,88,0.35)] flex flex-col`}
                   >
                     {/* Dress Image Area */}
                     <div className="relative flex-1 w-full flex items-center justify-center p-3 overflow-hidden">
@@ -234,12 +241,12 @@ const Hero = () => {
                         src={dress.src}
                         alt={dress.label}
                         draggable={false}
-                        className="h-full w-auto object-contain drop-shadow-2xl pointer-events-none"
+                        className="h-full w-auto object-contain drop-shadow-2xl pointer-events-none transition-transform duration-500 group-hover:scale-105"
                       />
                     </div>
 
                     {/* Theme-Aware Caption Bar */}
-                    <div className="w-full py-3 px-3 bg-white/95 dark:bg-[#170e11]/95 border-t border-gray-200/80 dark:border-white/10 text-center">
+                    <div className="w-full py-3 px-3 bg-white/95 dark:bg-[#210d15]/95 border-t border-gray-200/80 dark:border-white/10 text-center">
                       <p
                         className="text-xs sm:text-sm font-medium text-gray-900 dark:text-[#f5efe8] truncate tracking-wide"
                         style={{ fontFamily: "'Playfair Display', serif" }}
@@ -257,7 +264,7 @@ const Hero = () => {
       </div>
 
       {/* Seamless bottom blend into BridalScrollShowcase (eliminates hard seam line) */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-[#faf4ee] dark:to-[#120409]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-[#f6f1e2] dark:to-[#12060b]" />
     </section>
   );
 };
