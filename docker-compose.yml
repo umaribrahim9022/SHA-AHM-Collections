@@ -1,0 +1,123 @@
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Docker Compose – Sha Ahm Collections - Full-Stack Store
+#   Services:  backend | frontend | redis | elasticsearch
+#   Database:  Neon PostgreSQL (external cloud – no local postgres needed)
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Redis ──────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: shaahm_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - shaahm_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: shaahm-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: shaahmdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks:
+      - shaahm_net
+
+  # ── Elasticsearch ──────────────────────────────────────────────────────────
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    container_name: shaahm_elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - ELASTIC_PASSWORD=muneeb
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false   # plain HTTP inside Docker
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    networks:
+      - shaahm_net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -s -u elastic:muneeb http://localhost:9200/_cluster/health | grep -q '\"status\":\"green\"\\|\"status\":\"yellow\"'",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  # ── Backend (Node.js / Express) ────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: shaahm_backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env          # contains DATABASE_URL, JWT_SECRET, STRIPE keys, etc.
+    environment:
+      # Override localhost addresses so they point to Docker service names
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+      - CORS_ORIGIN=http://localhost:80
+      - PORT=8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - shaahm_net
+
+  # ── Frontend (React/Vite → Nginx) ─────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Baked into the JS bundle at build time (Vite limitation)
+        VITE_BACKEND_URL: http://localhost:8000
+        VITE_CLOUDINARY_CLOUD_NAME: dv3yodeql
+        VITE_CLOUDINARY_UPLOAD_PRESET: ml_default
+    container_name: shaahm_frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - shaahm_net
+
+# ─────────────────────────────────────────────────────────────────────────────
+volumes:
+  redis_data:
+  es_data:
+  postgres_data:
+
+networks:
+  shaahm_net:
+    driver: bridge

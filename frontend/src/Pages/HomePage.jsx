@@ -1,0 +1,173 @@
+import React, { useState, useEffect } from 'react';
+import { cachedGet, primeCache } from '../utils/apiClient';
+import Navbar from '../Home/NavBar';
+import Hero from '../Home/Hero';
+import BridalScrollShowcase from '../Home/BridalScrollShowcase';
+import FashionMarquee from '../Home/FashionMarquee';
+import FeatureBar from '../Home/FeatureBar';
+import CategoryGrid from '../Home/CategoryGrid';
+import ProductCard from '../Home/ProductsCrad';
+import PromoBanners from '../Home/PromoBanners';
+import Footer from '../Home/Footer';
+import DiscountPopup from '../Home/DiscountPopup';
+import HugeDiscountsSection from '../Home/HugeDiscountsSection';
+import ChatBotModal from '../Home/ChatModal';
+import GridViewToggle from '../Home/GridViewToggle';
+import { getGridColsClass } from '../Home/sortUtils';
+import { getRecentlyViewed } from '../utils/recentlyViewed';
+import ShopByOccasionLookbook from '../Home/ShopByOccasionLookbook';
+
+
+const HomePage = () => {
+  const [categories, setCategories] = useState([]);
+  const [newArrivals, setNewArrivals] = useState([]);
+  const [bestSellers, setBestSellers] = useState([]);
+  const [discountedProducts, setDiscountedProducts] = useState([]);
+  const [bestSellersCols, setBestSellersCols] = useState(4);
+  const [recentlyViewed] = useState(() => getRecentlyViewed().slice(0, 8));
+
+  useEffect(() => {
+    let active = true;
+    cachedGet('/storefront/home', 60_000)
+      .then((res) => {
+        if (!active || !res?.success || !res?.data) return;
+        const {
+          categories: cats = [],
+          newArrivals: arrivals = [],
+          trending = [],
+          topDiscounted = [],
+        } = res.data;
+        setCategories(cats);
+        setNewArrivals(arrivals);
+        setBestSellers(trending);
+        setDiscountedProducts(topDiscounted);
+        primeCache('/categories', { success: true, data: cats }, 120_000);
+        primeCache('/products/new-arrivals', { success: true, data: arrivals }, 60_000);
+        primeCache('/products/trending', { success: true, data: trending }, 60_000);
+        primeCache('/products/top-discounted', { success: true, data: topDiscounted }, 60_000);
+      })
+      .catch((error) => {
+        console.error('Failed to fetch storefront home data:', error);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-white text-gray-900 font-sans antialiased">
+      <ChatBotModal/>
+      <DiscountPopup />
+      <Navbar />
+
+      <main>
+        <Hero />
+        <BridalScrollShowcase />
+        <FashionMarquee />
+        <FeatureBar />
+        <CategoryGrid initialCategories={categories} />
+        <ShopByOccasionLookbook
+          products={[...newArrivals, ...bestSellers, ...discountedProducts]}
+          categories={categories}
+        />
+
+        {/* Section: New Arrivals (Horizontal Scroll) */}
+        <section id="new-arrivals" className="py-12 w-full px-4 sm:px-6 lg:px-10">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-xl font-bold">New Arrivals</h2>
+            <span className="text-xs font-semibold text-gray-400">Scroll right for more →</span>
+          </div>
+
+          <div className="flex overflow-x-auto gap-4 pb-4 no-scrollbar scroll-smooth">
+            {newArrivals.map((prod) => (
+              <div key={prod.id || prod._id} className="w-52 shrink-0">
+                <ProductCard product={prod} />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Section: Huge Discounts (Receives parent products data) */}
+        <HugeDiscountsSection productsData={discountedProducts} />
+
+        {/* Section: Mega Discounts (Left-to-Right Marquee) */}
+        {discountedProducts.length > 0 && (() => {
+          const repeatCount = Math.max(1, Math.ceil(6 / discountedProducts.length));
+          const baseTrack = Array.from({ length: repeatCount }, () => discountedProducts).flat();
+          const marqueeItems = [...baseTrack, ...baseTrack];
+          return (
+            <section id="discounts" className="py-12 w-full px-4 sm:px-6 lg:px-10 bg-orange-50 mb-12">
+              <div className="flex items-center justify-between mb-8">
+                <h2 className="text-xl font-bold text-orange-600 flex items-center gap-2">
+                  <span className="text-2xl">🔥</span> Mega Discounts
+                </h2>
+                <span className="text-xs font-semibold text-orange-500">Auto-scrolling · Hover to pause</span>
+              </div>
+
+              <div className="overflow-hidden marquee-container pb-4">
+                <div className="animate-marquee-ltr">
+                  {marqueeItems.map((prod, idx) => (
+                    <div key={`${prod.id || prod._id}-${idx}`} className="w-52 shrink-0 pr-4">
+                      <ProductCard
+                        product={{
+                          ...prod,
+                          badge: prod.Discount ? `${prod.Discount}% OFF` : prod.badge,
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* Section: Best Sellers List */}
+        <section id="trending" className="py-12 w-full px-4 sm:px-6 lg:px-10">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-xl font-bold">Best Sellers</h2>
+            <GridViewToggle value={bestSellersCols} onChange={setBestSellersCols} />
+          </div>
+          <div className={`grid ${getGridColsClass(bestSellersCols)}`}>
+            {bestSellers.map((prod) => (
+              <ProductCard
+                key={prod.id || prod._id}
+                product={prod}
+                cardStyle={bestSellersCols === 6 ? 'default' : 'detailed'}
+              />
+            ))}
+          </div>
+        </section>
+
+        {/* Section: Recently Viewed Dresses */}
+        {recentlyViewed.length > 0 && (
+          <section className="py-12 w-full px-4 sm:px-6 lg:px-10 border-t border-gray-100">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-orange-500 block">
+                  Your Browsing History
+                </span>
+                <h2 className="text-xl font-bold mt-0.5">Recently Viewed</h2>
+              </div>
+              <span className="text-xs font-semibold text-gray-400">Scroll right for more →</span>
+            </div>
+
+            <div className="flex overflow-x-auto gap-4 pb-4 no-scrollbar scroll-smooth">
+              {recentlyViewed.map((prod) => (
+                <div key={prod.id || prod._id} className="w-52 shrink-0">
+                  <ProductCard product={prod} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <PromoBanners />
+      </main>
+
+      <Footer />
+    </div>
+  );
+};
+
+export default HomePage;

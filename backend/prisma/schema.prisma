@@ -1,0 +1,249 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id         String      @id @default(cuid()) @db.VarChar(64)
+  name       String
+  email      String      @unique
+  password   String      @db.Text
+  phone      String?
+  address    String?     @db.Text
+  city       String?
+  createdAt  DateTime    @default(now())
+  role       Role        @default(Customer)
+  isActive   Boolean     @default(false)
+  isVerified Boolean     @default(false)
+  loyaltyPoints Int       @default(0)
+  referralCode  String?   @unique
+  orders     Orders[]
+  wishlist   Whishlist[]
+  abandonedCart AbandonedCart?
+  loyaltyTransactions LoyaltyTransaction[]
+
+  @@index([role])
+  @@map("customer")
+}
+
+model OTPVerification {
+  id        String   @id @default(cuid()) @db.VarChar(64)
+  otp       String
+  createdAt DateTime @default(now())
+  email     String   @unique
+
+  @@map("otpverification")
+}
+
+model Products {
+  id          String       @id @default(cuid()) @db.VarChar(64)
+  name        String
+  price       Float
+  title       String
+  description String       @db.Text
+  CategoryId  String       @db.VarChar(64)
+  createdAt   DateTime     @default(now())
+  productImg  String       @db.Text
+  images      Json         @default("[]")
+  Discount    Float        @default(0)
+  stock       Int          @default(100)
+  isTrending  Boolean?     @default(false)
+  orderItems  OrderItems[]
+  category    Categories   @relation(fields: [CategoryId], references: [id], onDelete: Cascade)
+  whishlist   Whishlist[]
+  stockAlerts StockAlert[]
+
+  @@index([CategoryId])
+  @@index([isTrending])
+  @@index([createdAt])
+  @@index([Discount])
+  @@map("products")
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+model Orders {
+  id              String        @id @default(cuid()) @db.VarChar(64)
+  orderNumber     String?       @unique
+  customerId      String        @db.VarChar(64)
+  isPaid          Boolean       @default(false)
+  isDelivered     Boolean       @default(false)
+  status          OrderStatus   @default(PENDING)
+  statusHistory   Json          @default("[]")
+  shippingAddress Json?
+  courierName     String?
+  trackingNumber  String?
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?       @db.Text
+  cancelledBy     String?
+  paymentMethod   String        @default("COD")
+  paymentStatus   PaymentStatus @default(UNPAID)
+  subtotal        Float         @default(0)
+  discountAmount  Float         @default(0)
+  promoCode       String?
+  discountPercent Float         @default(0)
+  deliveryCharges Float         @default(0)
+  totalAmount     Float         @default(0)
+  loyaltyPointsEarned Int       @default(0)
+  loyaltyPointsRedeemed Int     @default(0)
+  createdAt       DateTime      @default(now())
+  orderItems      OrderItems[]
+  customer        Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([createdAt])
+  @@index([status])
+  @@map("orders")
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid()) @db.VarChar(64)
+  email     String   @unique
+  createdAt DateTime @default(now())
+
+  @@map("newslettersubscribers")
+}
+
+model Categories {
+  id          String     @id @default(cuid()) @db.VarChar(64)
+  name        String     @unique
+  description String     @db.Text
+  CategoryImg String     @db.Text
+  createdAt   DateTime   @default(now())
+  products    Products[]
+
+  @@map("categories")
+}
+
+model OrderItems {
+  id        String   @id @default(cuid()) @db.VarChar(64)
+  orderId   String   @db.VarChar(64)
+  productId String   @db.VarChar(64)
+  variant   String?
+  quantity  Int      @default(1)
+  price     Float
+  order     Orders   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Products @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([price, quantity])
+  @@map("orderitems")
+}
+
+model Whishlist {
+  id         String   @id @default(cuid()) @db.VarChar(64)
+  productId  String   @db.VarChar(64)
+  customerId String   @db.VarChar(64)
+  createdAt  DateTime @default(now())
+  product    Products @relation(fields: [productId], references: [id], onDelete: Cascade)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([customerId])
+  @@map("whishlist")
+}
+
+model PromoCode {
+  id              String    @id @default(cuid()) @db.VarChar(64)
+  code            String    @unique
+  description     String    @db.Text
+  discountPercent Float
+  applicableFor   String    @default("ALL")
+  minOrderAmount  Float     @default(0)
+  isActive        Boolean   @default(true)
+  expiresAt       DateTime?
+  usageCount      Int       @default(0)
+  createdAt       DateTime  @default(now())
+
+  @@index([isActive])
+  @@map("promocodes")
+}
+
+model PopupConfig {
+  id                 String   @id @default(cuid()) @db.VarChar(64)
+  key                String   @unique @default("default")
+  isEnabled          Boolean  @default(true)
+  heading            String   @default("EXCLUSIVE LIMITED TIME OFFER")
+  delaySeconds       Int      @default(1)
+  mode               String   @default("auto-discounts")
+  selectedProductIds Json     @default("[]")
+  customBadge        String   @default("SPECIAL OFFER")
+  customTitle        String   @default("New Bridal & Festive Collection")
+  customDescription  String?  @db.Text
+  customImage        String?  @db.Text
+  customCtaText      String   @default("Shop Collection")
+  customCtaLink      String   @default("/discounts")
+  updatedAt          DateTime @updatedAt
+
+  @@map("popupconfig")
+}
+
+model StockAlert {
+  id         String    @id @default(cuid()) @db.VarChar(64)
+  productId  String    @db.VarChar(64)
+  email      String?
+  whatsapp   String?
+  channel    String    @default("email")
+  notified   Boolean   @default(false)
+  notifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+  product    Products  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, notified])
+  @@map("stockalerts")
+}
+
+model AbandonedCart {
+  id               String    @id @default(cuid()) @db.VarChar(64)
+  customerId       String    @unique @db.VarChar(64)
+  items            Json      @default("[]")
+  subtotal         Float     @default(0)
+  itemCount        Int       @default(0)
+  reminderSent     Boolean   @default(false)
+  reminderSentAt   DateTime?
+  whatsappFollowUp Boolean   @default(false)
+  updatedAt        DateTime  @updatedAt
+  createdAt        DateTime  @default(now())
+  customer         Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([reminderSent, updatedAt])
+  @@map("abandonedcarts")
+}
+
+model LoyaltyTransaction {
+  id          String   @id @default(cuid()) @db.VarChar(64)
+  customerId  String   @db.VarChar(64)
+  points      Int
+  type        String   // 'EARNED' | 'REDEEMED' | 'REFERRAL_BONUS'
+  description String   @db.Text
+  orderId     String?  @db.VarChar(64)
+  createdAt   DateTime @default(now())
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
+  @@map("loyaltytransactions")
+}
+
+enum Role {
+  Customer
+  Admin
+}

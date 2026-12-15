@@ -1,0 +1,456 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,400;1,500;1,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Great+Vibes&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@100;200;300;400;500;600;700;800;900&display=swap');
+
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;200;300;400;500;600;700;800&display=swap');
+
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Sha Ahm Collections brand palette: gold + rose pink + cream */
+@theme {
+  --color-orange-50:  #fbf5e9;
+  --color-orange-100: #f5e8c8;
+  --color-orange-200: #ecd49b;
+  --color-orange-300: #dfbb6c;
+  --color-orange-400: #cfa24a;
+  --color-orange-500: #b8893a;
+  --color-orange-600: #9a7230;
+  --color-orange-700: #7b5b27;
+  --color-red-500:    #d4708f;
+  --color-red-600:    #b85676;
+  --font-display: 'Playfair Display', serif;
+}
+
+/* Universal Typography Color Tokens (Light & Dark) */
+:root {
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-muted: #6b7280;
+  --text-accent: #9a7230;
+  --text-success: #047857;
+  --text-info: #1d4ed8;
+  --text-danger: #b91c1c;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+body {
+  color: var(--text-primary);
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none; 
+  scrollbar-width: none;    
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes marquee-ltr {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+@keyframes marquee-rtl {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee-ltr {
+  display: flex;
+  width: max-content;
+  animation: marquee-ltr 32s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-rtl {
+  display: flex;
+  width: max-content;
+  animation: marquee-rtl 28s linear infinite;
+  will-change: transform;
+}
+
+.marquee-container:hover .animate-marquee-ltr,
+.marquee-container:hover .animate-marquee-rtl {
+  animation-play-state: paused;
+}
+
+/* ─── Hero Animations ──────────────────────────────────────────────────────── */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(1.06);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-float-slow {
+  animation: float-slow 5s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float-slow 6s ease-in-out 1.2s infinite;
+}
+
+.animate-spin-slow {
+  animation: spin-slow 24s linear infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 4.5s ease-in-out infinite;
+}
+
+/* ─── Stylish 3D Logo-Matched Hero Typography ──────────────────────────────── */
+@keyframes hero-3d-float {
+  0%, 100% {
+    transform: perspective(900px) rotateX(4deg) rotateY(-4deg) translateY(0px);
+  }
+  50% {
+    transform: perspective(900px) rotateX(-3deg) rotateY(4deg) translateY(-4px);
+  }
+}
+
+@keyframes shimmer-slide {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.hero-title-3d {
+  display: inline-block;
+  transform-style: preserve-3d;
+  animation: hero-3d-float 6s ease-in-out infinite;
+  text-shadow:
+    0 1px 0 rgba(184, 137, 58, 0.35),
+    0 2px 0 rgba(184, 137, 58, 0.25),
+    0 3px 0 rgba(154, 114, 48, 0.18),
+    0 8px 18px rgba(0, 0, 0, 0.14);
+}
+
+html.dark .hero-title-3d {
+  text-shadow:
+    0 1px 0 #7b5b27,
+    0 2px 0 #5c431b,
+    0 3px 0 #3f2d11,
+    0 10px 24px rgba(0, 0, 0, 0.65);
+}
+
+.hero-script-3d {
+  font-family: 'Great Vibes', cursive;
+  font-weight: 400;
+  background: linear-gradient(90deg, #b85676, #d4708f, #dfbb6c, #d4708f, #b85676);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer-slide 5s linear infinite;
+  filter: drop-shadow(0 4px 10px rgba(212, 112, 143, 0.28));
+}
+
+/* ─── Sha Ahm Royal Velvet Burgundy & Gold Dark Theme ───────────────────────── */
+html.dark {
+  color-scheme: dark;
+  background-color: #1a060d;
+  --text-primary: #f7f1eb;
+  --text-secondary: #dccbd0;
+  --text-muted: #b9a0a9;
+  --text-accent: #f3c57b;
+  --text-success: #6ee7b7;
+  --text-info: #93c5fd;
+  --text-danger: #fca5a5;
+  color: var(--text-primary);
+}
+
+html.dark body {
+  background-color: #1a060d;
+  background-image: radial-gradient(circle at 50% 25%, #2f0c18 0%, #1a060d 55%, #120409 100%);
+  background-attachment: fixed;
+  color: var(--text-primary);
+}
+
+/* Surfaces */
+html.dark .bg-white,
+html.dark .bg-white\/80,
+html.dark .bg-white\/90,
+html.dark .bg-white\/95 {
+  background-color: #220811 !important;
+}
+
+html.dark .bg-\[\#FAF9F6\],
+html.dark .bg-\[\#FAFAFA\],
+html.dark .bg-gray-50,
+html.dark [class*="bg-gray-50/"],
+html.dark .bg-gray-100,
+html.dark [class*="bg-gray-100/"] {
+  background-color: #2b0c16 !important;
+}
+
+html.dark .bg-orange-50 {
+  background-color: #280a14 !important;
+}
+
+html.dark [class*="bg-orange-50/"],
+html.dark .bg-orange-100,
+html.dark .bg-amber-50,
+html.dark [class*="bg-amber-50/"],
+html.dark .bg-amber-100 {
+  background-color: rgba(224, 164, 88, 0.16) !important;
+}
+
+html.dark .bg-emerald-50,
+html.dark [class*="bg-emerald-50/"],
+html.dark .bg-emerald-100,
+html.dark .bg-green-50,
+html.dark .bg-green-100 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+html.dark .bg-blue-50,
+html.dark [class*="bg-blue-50/"],
+html.dark .bg-blue-100,
+html.dark .bg-indigo-50 {
+  background-color: rgba(59, 130, 246, 0.15) !important;
+}
+
+html.dark .bg-red-50,
+html.dark [class*="bg-red-50/"],
+html.dark .bg-red-100,
+html.dark .bg-rose-50 {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+}
+
+/* Universal Text Color Overrides in Dark Mode */
+html.dark .text-gray-950,
+html.dark .text-gray-900,
+html.dark .text-gray-800,
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-zinc-900,
+html.dark .text-neutral-900,
+html.dark .text-black,
+html.dark .text-\[\#111827\] {
+  color: var(--text-primary) !important;
+}
+
+html.dark .text-gray-700,
+html.dark .text-gray-600,
+html.dark .text-slate-700,
+html.dark .text-slate-600,
+html.dark .text-zinc-700,
+html.dark .text-\[\#374151\] {
+  color: var(--text-secondary) !important;
+}
+
+html.dark .text-gray-500,
+html.dark .text-gray-400,
+html.dark .text-slate-500,
+html.dark .text-slate-400,
+html.dark .text-\[\#6B7280\],
+html.dark .text-\[\#9CA3AF\] {
+  color: var(--text-muted) !important;
+}
+
+html.dark .text-orange-600,
+html.dark .text-orange-700,
+html.dark .text-orange-800,
+html.dark .text-amber-600,
+html.dark .text-amber-700,
+html.dark .text-amber-800 {
+  color: var(--text-accent) !important;
+}
+
+html.dark .text-orange-900,
+html.dark .text-orange-950,
+html.dark .text-amber-900,
+html.dark .text-amber-950 {
+  color: #f7d79d !important;
+}
+
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-emerald-900,
+html.dark .text-emerald-950,
+html.dark .text-green-700,
+html.dark .text-green-800,
+html.dark .text-green-900 {
+  color: var(--text-success) !important;
+}
+
+html.dark .text-blue-700,
+html.dark .text-blue-800,
+html.dark .text-blue-900,
+html.dark .text-indigo-700,
+html.dark .text-indigo-800,
+html.dark .text-indigo-900 {
+  color: var(--text-info) !important;
+}
+
+html.dark .text-red-600,
+html.dark .text-red-700,
+html.dark .text-red-800,
+html.dark .text-red-900,
+html.dark .text-rose-700,
+html.dark .text-rose-800,
+html.dark .text-rose-900 {
+  color: var(--text-danger) !important;
+}
+
+html.dark .text-purple-700,
+html.dark .text-purple-800,
+html.dark .text-purple-900,
+html.dark .text-pink-700,
+html.dark .text-pink-800 {
+  color: #e9d5ff !important;
+}
+
+/* Borders */
+html.dark .border-gray-100,
+html.dark .border-gray-200,
+html.dark .border-gray-300,
+html.dark .border-\[\#E5E7EB\],
+html.dark .divide-gray-50 > :not(:last-child) {
+  border-color: #3f1624 !important;
+}
+
+html.dark .border-orange-200,
+html.dark .border-orange-200\/80,
+html.dark .border-amber-200 {
+  border-color: rgba(224, 164, 88, 0.35) !important;
+}
+
+html.dark .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+html.dark .border-blue-200 {
+  border-color: rgba(59, 130, 246, 0.35) !important;
+}
+
+html.dark .border-red-200 {
+  border-color: rgba(239, 68, 68, 0.35) !important;
+}
+
+html.dark .bg-\[\#FFFFFF\] {
+  background-color: #220811 !important;
+}
+
+html.dark .bg-\[\#F9FAFB\] {
+  background-color: #1a060d !important;
+}
+
+/* Keep explicit solid buttons / badges readable */
+html.dark .bg-black.text-white,
+html.dark .bg-orange-500.text-white,
+html.dark .bg-orange-600.text-white,
+html.dark .bg-emerald-600.text-white,
+html.dark .bg-red-600.text-white {
+  color: #ffffff !important;
+}
+
+html.dark .bg-amber-500.text-black,
+html.dark .bg-\[\#e0a458\] {
+  color: #1a0a10 !important;
+}
+
+html.dark .bg-black {
+  background-color: #120409 !important;
+}
+
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: #2b0c16 !important;
+  color: #f7f1eb !important;
+  border-color: #4a1c2c !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #9e828c !important;
+}
+
+html.dark .hover\:bg-white:hover,
+html.dark .hover\:bg-gray-100:hover,
+html.dark .hover\:bg-gray-50:hover {
+  background-color: #36101d !important;
+}
+
+/* Custom Luxury Dot + Trailing Ring Cursor (Desktop fine pointers only) */
+@media (pointer: fine) {
+  html.custom-cursor-active,
+  html.custom-cursor-active * {
+    cursor: none !important;
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "ShaAhm Collections",
+  "short_name": "ShaAhm",
+  "description": "Ladies Fashion & Beauty Destination — Bridal, Party Wear, Embroidery & Casual Dresses by ShaAhm Collections.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#ea580c",
+  "icons": [
+    {
+      "src": "/logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
