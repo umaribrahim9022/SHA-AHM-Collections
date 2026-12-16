@@ -35,9 +35,9 @@ const LAYERS = [
 ];
 
 // Pure transparent PNG layers — zero clip-path needed
-const CHOLI_IMG = '/showcase/layer-choli.png';
-const SKIRT_IMG = '/showcase/layer-skirt.png';
-const COMPLETE_IMG = '/showcase/complete.png';
+const CHOLI_IMG = '/showcase/layer-choli.webp';
+const SKIRT_IMG = '/showcase/layer-skirt.webp';
+const COMPLETE_IMG = '/showcase/complete.webp';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const easeOutCubic = (t) => 1 - Math.pow(1 - clamp01(t), 3);

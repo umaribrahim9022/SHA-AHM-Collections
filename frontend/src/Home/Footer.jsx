@@ -149,7 +149,7 @@ const Footer = () => {
         {/* Brand Section */}
         <div className="md:col-span-2 space-y-4">
           <div className="flex items-center gap-3">
-            <img src="/logo.jpg" alt="Sha Ahm Collections" className="h-16 w-16 rounded-full object-cover" />
+            <img src="/logo.webp" alt="Sha Ahm Collections" className="h-16 w-16 rounded-full object-cover" />
             <div>
               <p className="text-xl font-bold text-gray-900" style={{fontFamily:"'Playfair Display', serif"}}>Sha Ahm</p>
               <p className="text-xs italic text-red-500">Collections</p>

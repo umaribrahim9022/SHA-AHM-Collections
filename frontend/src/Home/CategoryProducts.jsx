@@ -53,7 +53,7 @@ const CategoryProducts = () => {
                           response.category.description ||
                           `Browse ${response.category.name} dresses at ShaAhm Collections.`
                         ).slice(0, 160);
-                        const catImg = response.category.CategoryImg || list[0]?.productImg || '/logo.jpg';
+                        const catImg = response.category.CategoryImg || list[0]?.productImg || '/logo.webp';
 
                         setCategoryName(response.category.name);
                         document.title = catTitle;

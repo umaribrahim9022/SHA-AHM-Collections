@@ -193,7 +193,7 @@ const DashboardPage = () => {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <img
-                        src={item.productImg || '/logo.jpg'}
+                        src={item.productImg || '/logo.webp'}
                         alt={item.title || item.name}
                         className="w-11 h-11 rounded-md object-cover border border-gray-200 bg-white shrink-0"
                       />
@@ -333,7 +333,7 @@ const DashboardPage = () => {
                         #{idx + 1}
                       </span>
                       <img
-                        src={prod.productImg || '/logo.jpg'}
+                        src={prod.productImg || '/logo.webp'}
                         alt={prod.title}
                         className="w-10 h-10 rounded-md object-cover border border-gray-200 shrink-0"
                       />

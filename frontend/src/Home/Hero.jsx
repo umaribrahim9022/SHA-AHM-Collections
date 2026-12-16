@@ -2,25 +2,25 @@ import React, { useState, useEffect, useRef } from 'react';
 
 const HERO_DRESSES = [
   {
-    src: '/hero/dress-3.png',
+    src: '/hero/dress-3.webp',
     label: 'Royal Bridal Lehenga',
     tag: 'Bridal',
     bg: 'from-[#fdf2f4] via-[#fff9fa] to-[#f8e7ea] dark:from-[#4a1826] dark:via-[#2b0f18] dark:to-[#1a0b10]',
   },
   {
-    src: '/hero/dress-5.png',
+    src: '/hero/dress-5.webp',
     label: 'Emerald Velvet Embroidery',
     tag: 'Embroidery',
     bg: 'from-[#ecfdf5] via-[#f7fefb] to-[#dff5ec] dark:from-[#0d3b2e] dark:via-[#0a261e] dark:to-[#081713]',
   },
   {
-    src: '/hero/dress-1.png',
+    src: '/hero/dress-1.webp',
     label: 'Navy Casual Collection',
     tag: 'Casual',
     bg: 'from-[#eef2ff] via-[#f8faff] to-[#e2e8fb] dark:from-[#141a3a] dark:via-[#0f1329] dark:to-[#0a0d1c]',
   },
   {
-    src: '/hero/dress-2.png',
+    src: '/hero/dress-2.webp',
     label: 'Sage Party Wear Dress',
     tag: 'Party Wear',
     bg: 'from-[#fdf6ee] via-[#fffbf7] to-[#f6e8d7] dark:from-[#5a4332] dark:via-[#36261d] dark:to-[#1e1511]',

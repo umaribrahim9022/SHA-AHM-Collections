@@ -208,7 +208,7 @@ export const getProductSharePreview = async (req, res) => {
     const title = `${product.title || product.name} — Rs. ${finalPrice.toLocaleString()} | ShaAhm Collections`;
     const description =
       (product.description || "Shop exclusive bridal, party wear & designer dresses at ShaAhm Collections.").slice(0, 180);
-    const image = product.productImg || `${frontendBase}/logo.jpg`;
+    const image = product.productImg || `${frontendBase}/logo.webp`;
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "public, max-age=60");

@@ -22,6 +22,21 @@ const isPlaceholderImage = (url) => {
   );
 };
 
+const getCategoryName = (cat) => cat?.name || cat?.Name || 'Collection';
+
+const getCategoryDescription = (cat) =>
+  cat?.description ||
+  cat?.Description ||
+  'Explore handcrafted designer couture and seasonal silhouettes tailored for memorable occasions.';
+
+const getCategoryImage = (cat) => {
+  const raw = cat?.CategoryImg || cat?.categoryImg;
+  if (!isPlaceholderImage(raw)) return raw;
+  const lowerName = getCategoryName(cat).toLowerCase();
+  if (lowerName.includes('silicon')) return '/categories/silicon-forms.webp';
+  return null;
+};
+
 const CategoryGrid = ({ initialCategories = [] }) => {
   const [fetchedCategories, setFetchedCategories] = useState([]);
   const categories = initialCategories.length > 0 ? initialCategories : fetchedCategories;
@@ -46,7 +61,14 @@ const CategoryGrid = ({ initialCategories = [] }) => {
       try {
         const res = await cachedGet('/categories', 120_000);
         if (isMounted) {
-          setFetchedCategories(Array.isArray(res.data?.categories) ? res.data.categories : []);
+          const list = Array.isArray(res?.data)
+            ? res.data
+            : Array.isArray(res?.data?.data)
+              ? res.data.data
+              : Array.isArray(res?.data?.categories)
+                ? res.data.categories
+                : [];
+          setFetchedCategories(list);
         }
       } catch (err) {
         console.error('Failed to fetch categories:', err);
@@ -110,15 +132,17 @@ const CategoryGrid = ({ initialCategories = [] }) => {
 
   const renderPanelBackground = (cat, idx, isActive) => {
     const catId = cat?.id || cat?._id || idx;
-    const hasRealImg = !isPlaceholderImage(cat?.CategoryImg) && !failedImgIds[catId];
-    const initial = (cat?.Name || 'S').trim().charAt(0).toUpperCase();
+    const catName = getCategoryName(cat);
+    const resolvedImg = getCategoryImage(cat);
+    const hasRealImg = Boolean(resolvedImg) && !failedImgIds[catId];
+    const initial = catName.trim().charAt(0).toUpperCase();
     const themeGrad = MONOGRAM_THEMES[idx % MONOGRAM_THEMES.length];
 
     if (hasRealImg) {
       return (
         <img
-          src={cat.CategoryImg}
-          alt={cat.Name}
+          src={resolvedImg}
+          alt={catName}
           loading="lazy"
           onError={() => setFailedImgIds((prev) => ({ ...prev, [catId]: true }))}
           className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${
@@ -237,11 +261,10 @@ const CategoryGrid = ({ initialCategories = [] }) => {
 
                   <div className="max-w-lg">
                     <h3 className="text-3xl font-serif font-bold text-white mb-2 tracking-tight drop-shadow">
-                      {cat.Name}
+                      {getCategoryName(cat)}
                     </h3>
                     <p className="text-sm text-white/80 line-clamp-2 mb-5 leading-relaxed">
-                      {cat.Description ||
-                        'Explore handcrafted designer couture and seasonal silhouettes tailored for memorable occasions.'}
+                      {getCategoryDescription(cat)}
                     </p>
 
                     <div className="flex flex-wrap items-center gap-3">
@@ -283,7 +306,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
                   </span>
 
                   <span className="[writing-mode:vertical-rl] rotate-180 font-serif text-sm font-semibold tracking-widest uppercase text-white/85 whitespace-nowrap">
-                    {cat.Name}
+                    {getCategoryName(cat)}
                   </span>
 
                   <span className="w-1.5 h-1.5 rounded-full bg-[#c99a4e]/85 group-hover:scale-150 transition-transform" />
@@ -323,11 +346,10 @@ const CategoryGrid = ({ initialCategories = [] }) => {
 
                   <div>
                     <h3 className="text-2xl font-serif font-bold text-white mb-1.5">
-                      {cat.Name}
+                      {getCategoryName(cat)}
                     </h3>
                     <p className="text-xs text-white/80 line-clamp-2 mb-4">
-                      {cat.Description ||
-                        'Explore handcrafted designer couture tailored for your special occasions.'}
+                      {getCategoryDescription(cat)}
                     </p>
                     <div className="flex items-center gap-2.5">
                       <button
@@ -374,7 +396,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
                   {numStr}
                 </span>
                 <span className="font-serif text-base font-semibold text-white">
-                  {cat.Name}
+                  {getCategoryName(cat)}
                 </span>
               </div>
 
@@ -396,7 +418,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
                 Quick Preview
               </span>
               <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#1c1817]">
-                {quickViewCategory.Name}
+                {getCategoryName(quickViewCategory)}
               </h3>
             </div>
 
@@ -426,11 +448,11 @@ const CategoryGrid = ({ initialCategories = [] }) => {
           {isQuickViewLoading ? (
             <div className="flex items-center justify-center py-12 gap-3 text-sm text-[#a67c52]">
               <Loader2 className="w-5 h-5 animate-spin" />
-              <span>Loading {quickViewCategory.Name} collection...</span>
+              <span>Loading {getCategoryName(quickViewCategory)} collection...</span>
             </div>
           ) : quickViewProducts.length === 0 ? (
             <div className="py-10 text-center text-sm text-[#85746e]">
-              No products currently listed in {quickViewCategory.Name}.
+              No products currently listed in {getCategoryName(quickViewCategory)}.
             </div>
           ) : (
             <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory">

@@ -15,7 +15,7 @@ const DEFAULT_CONFIG = {
   customBadge: "SPECIAL OFFER",
   customTitle: "New Bridal & Festive Collection",
   customDescription: "Discover handcrafted bridal lehengas, party wear & stitched suits with nationwide Cash on Delivery.",
-  customImage: "/hero/dress-3.png",
+  customImage: "/hero/dress-3.webp",
   customCtaText: "Shop Collection",
   customCtaLink: "/discounts",
 };

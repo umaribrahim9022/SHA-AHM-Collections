@@ -938,7 +938,7 @@ const ProfilePage = () => {
                           <div key={item.id} className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-3 min-w-0">
                               <img
-                                src={item.product?.productImg || '/logo.jpg'}
+                                src={item.product?.productImg || '/logo.webp'}
                                 alt={item.product?.title || item.product?.name || 'Product'}
                                 className="w-11 h-11 rounded-lg object-cover border border-gray-200 dark:border-white/10 shrink-0"
                               />

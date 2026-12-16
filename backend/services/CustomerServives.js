@@ -238,7 +238,17 @@ export const createOrderService = async (
         throw new Error(`Product with ID ${item.productId} not found`);
       }
       const discount = Number(product.Discount) || 0;
-      const unitPrice = discount > 0 ? product.price * (1 - discount / 100) : product.price;
+      let unitPrice = discount > 0 ? product.price * (1 - discount / 100) : product.price;
+
+      const isSilicon =
+        (product.category?.name || '').toLowerCase().includes('silicon') ||
+        (product.title || '').toLowerCase().includes('silicone breast form');
+      if (isSilicon) {
+        const variantStr = String(item.variant || item.size || '').toLowerCase();
+        if (variantStr.includes('large')) unitPrice = 15000;
+        else if (variantStr.includes('medium')) unitPrice = 12000;
+        else if (variantStr.includes('small')) unitPrice = 10000;
+      }
       const qty = Number(item.quantity) || 1;
       rawSubtotal += unitPrice * qty;
       return {

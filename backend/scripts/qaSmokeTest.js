@@ -56,12 +56,12 @@ console.log(`\nRunning Sha Ahm Collections QA Smoke Tests against ${BASE_URL}\n`
 // 1. Static asset & frontend code hygiene checks
 await runCheck("Frontend public assets exist", async () => {
   const requiredAssets = [
-    "frontend/public/logo.jpg",
-    "frontend/public/hero/dress-1.png",
-    "frontend/public/hero/dress-2.png",
-    "frontend/public/hero/dress-3.png",
-    "frontend/public/hero/dress-4.png",
-    "frontend/public/hero/dress-5.png",
+    "frontend/public/logo.webp",
+    "frontend/public/hero/dress-1.webp",
+    "frontend/public/hero/dress-2.webp",
+    "frontend/public/hero/dress-3.webp",
+    "frontend/public/hero/dress-4.webp",
+    "frontend/public/hero/dress-5.webp",
   ];
   for (const rel of requiredAssets) {
     assert.ok(fs.existsSync(path.join(REPO_ROOT, rel)), `Missing asset: ${rel}`);

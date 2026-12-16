@@ -218,7 +218,7 @@ const DiscountPopup = () => {
                 className="w-full aspect-square rounded-2xl overflow-hidden bg-gray-100 border border-gray-100 cursor-pointer group"
               >
                 <img
-                  src={currentProduct.productImg || '/logo.jpg'}
+                  src={currentProduct.productImg || '/logo.webp'}
                   alt={currentProduct.title || currentProduct.name}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />

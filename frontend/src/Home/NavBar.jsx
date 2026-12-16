@@ -179,7 +179,7 @@ const Navbar = () => {
         >
 
           <Link to="/" className="flex items-center gap-2 shrink-0 pl-0.5">
-            <img src="/logo.jpg" alt="Sha Ahm Collections" className="h-9 w-9 rounded-full object-cover ring-1 ring-[#c99a4e]/50" />
+            <img src="/logo.webp" alt="Sha Ahm Collections" className="h-9 w-9 rounded-full object-cover ring-1 ring-[#c99a4e]/50" />
             <span className="leading-tight">
               <span className="block text-base sm:text-lg font-medium tracking-wide text-[#1c1817]" style={{fontFamily:"'Playfair Display', serif"}}>Sha Ahm</span>
               <span className="block text-[9px] italic tracking-widest uppercase text-[#a67c52]">Collections</span>
@@ -330,7 +330,7 @@ const Navbar = () => {
                           className="p-3 flex items-center gap-3 hover:bg-orange-50/50 cursor-pointer transition-colors group"
                         >
                           <img
-                            src={product.productImg || '/logo.jpg'}
+                            src={product.productImg || '/logo.webp'}
                             alt={product.title || product.name}
                             className="w-10 h-10 object-cover rounded-lg bg-gray-100 shrink-0"
                           />
@@ -588,7 +588,7 @@ const Navbar = () => {
                       className="w-full p-2.5 flex items-center gap-3 text-left hover:bg-orange-50/60 border-b border-gray-100 last:border-b-0"
                     >
                       <img
-                        src={product.productImg || '/logo.jpg'}
+                        src={product.productImg || '/logo.webp'}
                         alt={product.title || product.name}
                         className="w-9 h-9 object-cover rounded-lg shrink-0"
                       />
