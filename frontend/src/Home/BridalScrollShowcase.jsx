@@ -241,14 +241,14 @@ const BridalScrollShowcase = () => {
     <section
       ref={sectionRef}
       aria-label="Bridal craftsmanship scroll showcase"
-      className="relative w-full h-[340vh] bg-[#f6f1e2] dark:bg-[#12060b]"
+      className="relative w-full h-[340vh] bg-[#f7ece4]"
     >
-      {/* Sticky Full-Viewport Theme-Aware Studio Stage */}
-      <div className="sticky top-0 h-screen w-full overflow-hidden bg-gradient-to-b from-[#f6f1e2] via-[#f2e4d5] to-[#f6f1e2] dark:bg-[radial-gradient(circle_at_50%_46%,#350d1b_0%,#1c0810_52%,#12060b_100%)] flex items-center justify-center">
+      {/* Sticky Full-Viewport Studio Stage */}
+      <div className="sticky top-0 h-screen w-full overflow-hidden bg-gradient-to-b from-[#f7ece4] via-[#f1ddd2] to-[#f7ece4] flex items-center justify-center">
         {/* Seamless top blend from Hero */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 z-20 bg-gradient-to-b from-[#f6f1e2] dark:from-[#12060b] to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 z-20 bg-gradient-to-b from-[#f7ece4] to-transparent" />
         {/* Seamless bottom blend into next sections */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 z-20 bg-gradient-to-t from-[#f6f1e2] dark:from-[#12060b] to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 z-20 bg-gradient-to-t from-[#f7ece4] to-transparent" />
         {/* Soft Warm Light-Brown Ambient Smoke Glow Behind Dress */}
         <div
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] blur-3xl"

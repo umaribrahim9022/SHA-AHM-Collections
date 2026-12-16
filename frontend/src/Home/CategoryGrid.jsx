@@ -5,10 +5,10 @@ import ProductCard from './ProductsCrad';
 import { cachedGet } from '../utils/apiClient';
 
 const MONOGRAM_THEMES = [
-  'from-[#244454] via-[#172c37] to-[#0b1218]',
-  'from-[#3b6073] via-[#223b49] to-[#101c24]',
-  'from-[#467286] via-[#294756] to-[#121f27]',
-  'from-[#2b3f4c] via-[#1c2b35] to-[#0c1318]',
+  'from-[#5c4028] via-[#382618] to-[#1c1817]',
+  'from-[#755336] via-[#47311f] to-[#1c1817]',
+  'from-[#78572a] via-[#453118] to-[#1c1817]',
+  'from-[#3d2d2a] via-[#261c1a] to-[#1c1817]',
 ];
 
 const isPlaceholderImage = (url) => {
@@ -136,7 +136,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
           isActive ? 'scale-105 brightness-100' : 'scale-100 brightness-75 group-hover:brightness-95'
         }`}
       >
-        <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-[#83b2c7]/15 blur-2xl pointer-events-none" />
+        <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-[#c99a4e]/15 blur-2xl pointer-events-none" />
         <span
           className={`font-serif font-bold select-none text-white/10 transition-all duration-700 ${
             isActive ? 'text-[11rem]' : 'text-6xl'
@@ -154,25 +154,25 @@ const CategoryGrid = ({ initialCategories = [] }) => {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
         <div>
           <div className="flex items-center gap-2.5 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#467286] dark:text-[#83b2c7]">
+            <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#a67c52]">
               Curated Collections
             </span>
-            <span className="inline-flex items-center justify-center px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[#467286]/15 text-[#244454] dark:bg-[#83b2c7]/20 dark:text-[#f5f2ea] border border-[#467286]/25 dark:border-[#83b2c7]/30">
+            <span className="inline-flex items-center justify-center px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[#a67c52]/12 text-[#8b623b] border border-[#a67c52]/25">
               {categories.length}
             </span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#142029] dark:text-[#f5f2ea] tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#1c1817] tracking-tight">
             Shop by Categories
           </h2>
         </div>
 
         <div className="flex items-center gap-4">
-          <span className="hidden lg:inline-block text-xs text-gray-500 dark:text-[#b4c8d4]/80">
+          <span className="hidden lg:inline-block text-xs text-[#85746e]">
             Hover or click any blade to inspect
           </span>
           <Link
             to="/new-arrivals"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#467286] dark:text-[#83b2c7] hover:text-[#244454] dark:hover:text-[#f5f2ea] transition-colors group"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#a67c52] hover:text-[#8b623b] transition-colors group"
           >
             <span>Explore New Arrivals</span>
             <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -207,8 +207,8 @@ const CategoryGrid = ({ initialCategories = [] }) => {
               }}
               className={`group relative overflow-hidden rounded-3xl border cursor-pointer transition-[flex-grow,border-color,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 isActive
-                  ? 'flex-[3.5] border-[#467286] dark:border-[#d4af37]/70 shadow-2xl shadow-[#467286]/25 dark:shadow-[#d4af37]/20'
-                  : 'flex-[0.55] hover:flex-[0.75] border-gray-200 dark:border-[#9e8289]/25'
+                  ? 'flex-[3.5] border-[#a67c52] shadow-2xl shadow-[#a67c52]/25'
+                  : 'flex-[0.55] hover:flex-[0.75] border-[#e5d2c5]'
               }`}
             >
               {renderPanelBackground(cat, idx, isActive)}
@@ -217,8 +217,8 @@ const CategoryGrid = ({ initialCategories = [] }) => {
               <div
                 className={`absolute inset-0 transition-opacity duration-500 ${
                   isActive
-                    ? 'bg-gradient-to-t from-[#12060b]/95 via-[#12060b]/35 to-[#12060b]/20'
-                    : 'bg-gradient-to-t from-[#12060b]/90 via-[#12060b]/50 to-[#12060b]/40'
+                    ? 'bg-gradient-to-t from-[#1c1817]/95 via-[#1c1817]/35 to-[#1c1817]/20'
+                    : 'bg-gradient-to-t from-[#1c1817]/90 via-[#1c1817]/50 to-[#1c1817]/40'
                 }`}
               />
 
@@ -226,10 +226,10 @@ const CategoryGrid = ({ initialCategories = [] }) => {
               {isActive ? (
                 <div className="relative z-10 h-full flex flex-col justify-between p-7">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-3 py-1 rounded-full text-xs font-semibold tracking-wider bg-black/40 backdrop-blur-md text-[#f5f2ea] border border-white/15">
+                    <span className="px-3 py-1 rounded-full text-xs font-semibold tracking-wider bg-black/40 backdrop-blur-md text-[#f7ece4] border border-white/15">
                       {numStr} / {totalPad}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-widest bg-[#467286]/80 backdrop-blur-md text-white border border-white/20">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-widest bg-[#a67c52]/85 backdrop-blur-md text-white border border-white/20">
                       <Sparkles className="w-3 h-3" />
                       Featured Category
                     </span>
@@ -251,7 +251,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
                           e.stopPropagation();
                           handleExploreClick(cat.id);
                         }}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#f6f1e2] text-[#142029] hover:bg-white shadow-lg transition-all duration-300 cursor-pointer"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#f7ece4] text-[#1c1817] hover:bg-[#fffdfb] shadow-lg transition-all duration-300 cursor-pointer"
                       >
                         <span>Explore Collection</span>
                         <ArrowUpRight className="w-4 h-4" />
@@ -265,7 +265,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
                         }}
                         className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold backdrop-blur-md border transition-all duration-300 cursor-pointer ${
                           (quickViewCategory?.id || quickViewCategory?._id) === catId
-                            ? 'bg-[#467286] text-white border-[#83b2c7]'
+                            ? 'bg-[#a67c52] text-white border-[#c99a4e]'
                             : 'bg-white/15 hover:bg-white/25 text-white border-white/25'
                         }`}
                       >
@@ -286,7 +286,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
                     {cat.Name}
                   </span>
 
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#83b2c7]/70 group-hover:scale-150 transition-transform" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#c99a4e]/85 group-hover:scale-150 transition-transform" />
                 </div>
               )}
             </div>
@@ -305,17 +305,17 @@ const CategoryGrid = ({ initialCategories = [] }) => {
             return (
               <div
                 key={catId}
-                className="relative h-[340px] w-full overflow-hidden rounded-3xl border border-[#467286] dark:border-[#d4af37]/70 shadow-xl transition-all duration-500"
+                className="relative h-[340px] w-full overflow-hidden rounded-3xl border border-[#a67c52] shadow-xl transition-all duration-500"
               >
                 {renderPanelBackground(cat, idx, true)}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#12060b]/95 via-[#12060b]/40 to-[#12060b]/20" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1c1817]/95 via-[#1c1817]/40 to-[#1c1817]/20" />
 
                 <div className="relative z-10 h-full flex flex-col justify-between p-5">
                   <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/40 backdrop-blur-md text-[#f5f2ea] border border-white/15">
+                    <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/40 backdrop-blur-md text-[#f7ece4] border border-white/15">
                       {numStr} / {totalPad}
                     </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-[#467286]/85 text-white">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-[#a67c52]/90 text-white">
                       <Sparkles className="w-3 h-3" />
                       Featured
                     </span>
@@ -336,7 +336,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
                           e.stopPropagation();
                           handleExploreClick(cat.id);
                         }}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#f6f1e2] text-[#142029] hover:bg-white transition-colors"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#f7ece4] text-[#1c1817] hover:bg-[#fffdfb] transition-colors"
                       >
                         <span>Explore</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
@@ -364,13 +364,13 @@ const CategoryGrid = ({ initialCategories = [] }) => {
               key={catId}
               type="button"
               onClick={() => setActiveIdx(idx)}
-              className="group relative h-16 w-full overflow-hidden rounded-2xl border border-gray-200 dark:border-[#9e8289]/25 flex items-center justify-between px-5 text-left transition-all duration-300 hover:border-[#467286] dark:hover:border-[#d4af37]/50 cursor-pointer"
+              className="group relative h-16 w-full overflow-hidden rounded-2xl border border-[#e5d2c5] flex items-center justify-between px-5 text-left transition-all duration-300 hover:border-[#a67c52] cursor-pointer"
             >
               {renderPanelBackground(cat, idx, false)}
-              <div className="absolute inset-0 bg-[#12060b]/75 group-hover:bg-[#12060b]/60 transition-colors" />
+              <div className="absolute inset-0 bg-[#1c1817]/75 group-hover:bg-[#1c1817]/60 transition-colors" />
 
               <div className="relative z-10 flex items-center gap-3.5">
-                <span className="text-xs font-bold tracking-widest text-[#83b2c7]">
+                <span className="text-xs font-bold tracking-widest text-[#c99a4e]">
                   {numStr}
                 </span>
                 <span className="font-serif text-base font-semibold text-white">
@@ -388,14 +388,14 @@ const CategoryGrid = ({ initialCategories = [] }) => {
       {quickViewCategory && (
         <div
           ref={quickViewRef}
-          className="mt-8 rounded-3xl border border-gray-200 dark:border-[#9e8289]/25 bg-[#fcf9f0] dark:bg-[#210d15] p-5 sm:p-7 shadow-lg transition-all duration-300"
+          className="mt-8 rounded-3xl border border-[#e5d2c5] bg-[#fffdfb] p-5 sm:p-7 shadow-lg transition-all duration-300"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#467286] dark:text-[#83b2c7]">
+              <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#a67c52]">
                 Quick Preview
               </span>
-              <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#142029] dark:text-[#f5f2ea]">
+              <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#1c1817]">
                 {quickViewCategory.Name}
               </h3>
             </div>
@@ -404,7 +404,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
               <button
                 type="button"
                 onClick={() => handleExploreClick(quickViewCategory.id)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#467286] hover:bg-[#335a6d] text-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#a67c52] hover:bg-[#8b623b] text-white transition-colors cursor-pointer"
               >
                 <span>View Full Collection</span>
                 <ArrowUpRight className="w-4 h-4" />
@@ -416,7 +416,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
                   setQuickViewCategory(null);
                   setQuickViewProducts([]);
                 }}
-                className="p-2 rounded-full border border-gray-200 dark:border-[#9e8289]/25 text-gray-600 dark:text-[#dfc8d0] hover:bg-gray-100 dark:hover:bg-[#2a111b] transition-colors cursor-pointer"
+                className="p-2 rounded-full border border-[#e5d2c5] text-[#524440] hover:bg-[#f2e4da] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -424,12 +424,12 @@ const CategoryGrid = ({ initialCategories = [] }) => {
           </div>
 
           {isQuickViewLoading ? (
-            <div className="flex items-center justify-center py-12 gap-3 text-sm text-[#467286] dark:text-[#83b2c7]">
+            <div className="flex items-center justify-center py-12 gap-3 text-sm text-[#a67c52]">
               <Loader2 className="w-5 h-5 animate-spin" />
               <span>Loading {quickViewCategory.Name} collection...</span>
             </div>
           ) : quickViewProducts.length === 0 ? (
-            <div className="py-10 text-center text-sm text-gray-500 dark:text-[#b4c8d4]">
+            <div className="py-10 text-center text-sm text-[#85746e]">
               No products currently listed in {quickViewCategory.Name}.
             </div>
           ) : (

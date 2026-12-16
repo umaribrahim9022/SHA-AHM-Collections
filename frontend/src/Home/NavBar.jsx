@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Search, ShoppingBag, User, Heart, Loader2, X, PackageX, Sun, Moon, ChevronDown, LayoutDashboard, Menu, Settings, Lock, Package, LogOut } from 'lucide-react';
+import { Search, ShoppingBag, User, Heart, Loader2, X, PackageX, ChevronDown, LayoutDashboard, Menu, Settings, Lock, Package, LogOut } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import CartDrawer from './Cartdrawer';
@@ -26,10 +26,6 @@ const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [categories, setCategories] = useState([]);
   const [isCatDropdownOpen, setIsCatDropdownOpen] = useState(false);
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return localStorage.getItem('shaahm-theme') === 'dark';
-  });
   const [isScrolled, setIsScrolled] = useState(
     () => typeof window !== 'undefined' && window.scrollY > 40
   );
@@ -43,9 +39,9 @@ const Navbar = () => {
   }, []);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark);
-    localStorage.setItem('shaahm-theme', isDark ? 'dark' : 'light');
-  }, [isDark]);
+    document.documentElement.classList.remove('dark');
+    localStorage.removeItem('shaahm-theme');
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -177,23 +173,23 @@ const Navbar = () => {
         <div
           className={`mx-auto flex items-center justify-between gap-3 sm:gap-4 transition-all duration-300 ease-out backdrop-blur-xl ${
             isScrolled
-              ? 'pointer-events-auto max-w-7xl h-14 sm:h-16 px-3 sm:px-5 rounded-full bg-white/85 dark:bg-[#210d15]/85 border border-[#467286]/20 dark:border-[#d4af37]/25 shadow-[0_12px_36px_-10px_rgba(36,68,84,0.18)] dark:shadow-[0_14px_40px_-10px_rgba(0,0,0,0.65)]'
-              : 'w-full max-w-full h-16 sm:h-[72px] px-4 sm:px-6 lg:px-10 rounded-none bg-white/90 dark:bg-[#19060d]/90 border-b border-gray-200/70 dark:border-white/10 shadow-none'
+              ? 'pointer-events-auto max-w-7xl h-14 sm:h-16 px-3 sm:px-5 rounded-full bg-[#fffdfb]/90 border border-[#c99a4e]/30 shadow-[0_12px_36px_-10px_rgba(166,124,82,0.18)]'
+              : 'w-full max-w-full h-16 sm:h-[72px] px-4 sm:px-6 lg:px-10 rounded-none bg-[#fffdfb]/92 border-b border-[#e5d2c5] shadow-none'
           }`}
         >
 
           <Link to="/" className="flex items-center gap-2 shrink-0 pl-0.5">
-            <img src="/logo.jpg" alt="Sha Ahm Collections" className="h-9 w-9 rounded-full object-cover ring-1 ring-orange-300/50 dark:ring-[#d4af37]/40" />
+            <img src="/logo.jpg" alt="Sha Ahm Collections" className="h-9 w-9 rounded-full object-cover ring-1 ring-[#c99a4e]/50" />
             <span className="leading-tight">
-              <span className="block text-base sm:text-lg font-medium tracking-wide text-gray-900 dark:text-[#f5ebe0]" style={{fontFamily:"'Playfair Display', serif"}}>Sha Ahm</span>
-              <span className="block text-[9px] italic tracking-widest uppercase text-orange-600 dark:text-[#d4af37]">Collections</span>
+              <span className="block text-base sm:text-lg font-medium tracking-wide text-[#1c1817]" style={{fontFamily:"'Playfair Display', serif"}}>Sha Ahm</span>
+              <span className="block text-[9px] italic tracking-widest uppercase text-[#a67c52]">Collections</span>
             </span>
           </Link>
 
           <nav
             className={`hidden md:flex items-center transition-all duration-300 ${
               isScrolled
-                ? 'gap-1 p-1 rounded-full bg-[#f6f1e2]/85 dark:bg-[#12060b]/70 border border-[#467286]/15 dark:border-[#9e8289]/20'
+                ? 'gap-1 p-1 rounded-full bg-[#f7ece4]/90 border border-[#c99a4e]/25'
                 : 'gap-2 lg:gap-4'
             }`}
           >
@@ -201,8 +197,8 @@ const Navbar = () => {
               to="/"
               className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-all duration-200 ${
                 location.pathname === '/'
-                  ? 'bg-[#467286] text-white dark:bg-[#d4af37] dark:text-[#12060b] font-semibold shadow-sm'
-                  : 'text-gray-700 dark:text-[#dfc8d0] hover:bg-white/80 dark:hover:bg-[#2a111b] hover:text-[#467286] dark:hover:text-[#d4af37]'
+                  ? 'bg-[#a67c52] text-white font-semibold shadow-sm'
+                  : 'text-[#524440] hover:bg-[#fffdfb] hover:text-[#a67c52]'
               }`}
             >
               Home
@@ -218,8 +214,8 @@ const Navbar = () => {
                 href="/#categories"
                 className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-all duration-200 ${
                   location.pathname.startsWith('/category')
-                    ? 'bg-[#467286] text-white dark:bg-[#d4af37] dark:text-[#12060b] font-semibold shadow-sm'
-                    : 'text-gray-700 dark:text-[#dfc8d0] hover:bg-white/80 dark:hover:bg-[#2a111b] hover:text-[#467286] dark:hover:text-[#d4af37]'
+                    ? 'bg-[#a67c52] text-white font-semibold shadow-sm'
+                    : 'text-[#524440] hover:bg-[#fffdfb] hover:text-[#a67c52]'
                 }`}
               >
                 Categories
@@ -228,7 +224,7 @@ const Navbar = () => {
 
               {isCatDropdownOpen && (
                 <div className="absolute left-0 top-full pt-2 z-50">
-                  <div className="w-56 bg-white dark:bg-[#210d15] border border-gray-100 dark:border-[#9e8289]/25 shadow-2xl rounded-2xl py-2">
+                  <div className="w-56 bg-[#fffdfb] border border-[#e5d2c5] shadow-2xl rounded-2xl py-2">
                     {categories.length > 0 ? (
                       categories.map((cat) => (
                         <button
@@ -238,7 +234,7 @@ const Navbar = () => {
                             setIsCatDropdownOpen(false);
                             navigate(`/category/${cat.id || cat._id}`);
                           }}
-                          className="w-full px-4 py-2.5 text-left text-xs font-medium text-gray-700 dark:text-[#dfc8d0] hover:bg-orange-50/50 dark:hover:bg-[#2a111b] hover:text-orange-500 dark:hover:text-[#d4af37] transition-colors cursor-pointer"
+                          className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#524440] hover:bg-[#f7ece4] hover:text-[#a67c52] transition-colors cursor-pointer"
                         >
                           <span className="truncate block">{cat.name || cat.Name}</span>
                         </button>
@@ -255,8 +251,8 @@ const Navbar = () => {
               to="/discounts"
               className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-all duration-200 ${
                 location.pathname === '/discounts'
-                  ? 'bg-[#467286] text-white dark:bg-[#d4af37] dark:text-[#12060b] font-semibold shadow-sm'
-                  : 'text-gray-700 dark:text-[#dfc8d0] hover:bg-white/80 dark:hover:bg-[#2a111b] hover:text-[#467286] dark:hover:text-[#d4af37]'
+                  ? 'bg-[#a67c52] text-white font-semibold shadow-sm'
+                  : 'text-[#524440] hover:bg-[#fffdfb] hover:text-[#a67c52]'
               }`}
             >
               Discounts
@@ -265,8 +261,8 @@ const Navbar = () => {
               to="/trending"
               className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-all duration-200 ${
                 location.pathname === '/trending'
-                  ? 'bg-[#467286] text-white dark:bg-[#d4af37] dark:text-[#12060b] font-semibold shadow-sm'
-                  : 'text-gray-700 dark:text-[#dfc8d0] hover:bg-white/80 dark:hover:bg-[#2a111b] hover:text-[#467286] dark:hover:text-[#d4af37]'
+                  ? 'bg-[#a67c52] text-white font-semibold shadow-sm'
+                  : 'text-[#524440] hover:bg-[#fffdfb] hover:text-[#a67c52]'
               }`}
             >
               Trending
@@ -275,8 +271,8 @@ const Navbar = () => {
               to="/new-arrivals"
               className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-all duration-200 ${
                 location.pathname === '/new-arrivals'
-                  ? 'bg-[#467286] text-white dark:bg-[#d4af37] dark:text-[#12060b] font-semibold shadow-sm'
-                  : 'text-gray-700 dark:text-[#dfc8d0] hover:bg-white/80 dark:hover:bg-[#2a111b] hover:text-[#467286] dark:hover:text-[#d4af37]'
+                  ? 'bg-[#a67c52] text-white font-semibold shadow-sm'
+                  : 'text-[#524440] hover:bg-[#fffdfb] hover:text-[#a67c52]'
               }`}
             >
               New Arrivals
@@ -292,7 +288,7 @@ const Navbar = () => {
                 onChange={(e) => handleSearchChange(e.target.value)}
                 onFocus={() => searchQuery.trim() && setShowDropdown(true)}
                 placeholder="Search dresses..."
-                className="w-full bg-[#f6f1e2]/70 dark:bg-[#12060b]/60 border border-[#467286]/20 dark:border-[#9e8289]/25 rounded-full py-1.5 pl-9 pr-8 text-xs focus:outline-none focus:border-[#467286] dark:focus:border-[#d4af37] transition-all"
+                className="w-full bg-[#f7ece4]/75 border border-[#c99a4e]/30 rounded-full py-1.5 pl-9 pr-8 text-xs focus:outline-none focus:border-[#a67c52] transition-all"
               />
               <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
 
@@ -361,16 +357,6 @@ const Navbar = () => {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setIsDark((prev) => !prev)}
-              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={isDark ? 'Light Mode' : 'Dark Mode'}
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-700 cursor-pointer"
-            >
-              {isDark ? <Sun className="w-5 h-5 text-orange-400" /> : <Moon className="w-5 h-5" />}
-            </button>
-
             <div className="relative" ref={userMenuRef}>
               <button
                 type="button"
@@ -555,8 +541,8 @@ const Navbar = () => {
           <div
             className={
               isScrolled
-                ? 'pointer-events-auto md:hidden mx-auto max-w-7xl mt-2.5 rounded-3xl border border-[#467286]/20 dark:border-[#d4af37]/25 bg-white/95 dark:bg-[#210d15]/95 backdrop-blur-xl px-5 py-4 space-y-4 shadow-2xl'
-                : 'md:hidden border-t border-gray-100 dark:border-white/10 bg-white dark:bg-[#210d15] px-6 py-4 space-y-4 shadow-xl'
+                ? 'pointer-events-auto md:hidden mx-auto max-w-7xl mt-2.5 rounded-3xl border border-[#c99a4e]/25 bg-[#fffdfb]/95 backdrop-blur-xl px-5 py-4 space-y-4 shadow-2xl'
+                : 'md:hidden border-t border-[#e5d2c5] bg-[#fffdfb] px-6 py-4 space-y-4 shadow-xl'
             }
           >
             <div className="relative">

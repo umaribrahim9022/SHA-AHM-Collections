@@ -116,12 +116,12 @@ const CustomCursor = () => {
         <React.Fragment key={ripple.id}>
           <span
             aria-hidden="true"
-            className="pointer-events-none fixed z-[9998] w-11 h-11 rounded-full border-[1.5px] border-[#467286]/75 dark:border-[#d4af37]/80 click-ripple-ring will-change-transform"
+            className="pointer-events-none fixed z-[9998] w-11 h-11 rounded-full border-[1.5px] border-[#a67c52]/75 click-ripple-ring will-change-transform"
             style={{ left: ripple.x, top: ripple.y }}
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none fixed z-[9998] w-8 h-8 rounded-full bg-[#467286]/25 dark:bg-[#d4af37]/25 blur-[2px] click-ripple-glow will-change-transform"
+            className="pointer-events-none fixed z-[9998] w-8 h-8 rounded-full bg-[#c99a4e]/28 blur-[2px] click-ripple-glow will-change-transform"
             style={{ left: ripple.x, top: ripple.y }}
           />
         </React.Fragment>
@@ -129,7 +129,7 @@ const CustomCursor = () => {
 
       {enabled && (
         <>
-          {/* Outer Trailing Brittany Mid-Blue Ring */}
+          {/* Outer Trailing Dusty Rose Ring */}
           <div
             ref={ringRef}
             aria-hidden="true"
@@ -140,8 +140,8 @@ const CustomCursor = () => {
             }}
           >
             <div
-              className={`w-9 h-9 rounded-full border-[1.6px] border-[#467286] dark:border-[#d4af37] transition-all duration-200 ease-out ${
-                isHovering ? 'bg-[#467286]/10 dark:bg-[#d4af37]/15' : 'bg-transparent'
+              className={`w-9 h-9 rounded-full border-[1.6px] border-[#a67c52] transition-all duration-200 ease-out ${
+                isHovering ? 'bg-[#a67c52]/10' : 'bg-transparent'
               }`}
               style={{
                 transform: `scale(${ringScale})`,
@@ -160,7 +160,7 @@ const CustomCursor = () => {
             }}
           >
             <div
-              className="w-2.5 h-2.5 rounded-full bg-[#1e1a17] dark:bg-[#f7f1eb] transition-transform duration-150 ease-out"
+              className="w-2.5 h-2.5 rounded-full bg-[#1c1817] transition-transform duration-150 ease-out"
               style={{
                 transform: `scale(${dotScale})`,
               }}

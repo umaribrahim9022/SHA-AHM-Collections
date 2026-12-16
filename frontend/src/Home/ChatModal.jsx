@@ -303,9 +303,10 @@ const ChatBotModal = () => {
     recognition.onerror = (event) => {
       if (event.error === 'not-allowed') {
         toast.error('Microphone permission denied. Please allow mic access.');
-      } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
-        toast.error(`Voice error: ${event.error}`);
+      } else if (event.error === 'audio-capture') {
+        toast.error('No microphone detected on this device.');
       }
+      // Suppress transient browser SpeechRecognition errors ('network', 'no-speech', 'aborted', 'service-not-allowed')
       setIsListening(false);
       setInterimTranscript('');
       recognitionRef.current = null;
