@@ -110,33 +110,33 @@ const Footer = () => {
   const activeInfo = activeInfoKey ? INFO_CONTENT[activeInfoKey] : null;
 
   return (
-    <footer className="bg-white border-t border-gray-100 pt-16 pb-8">
+    <footer className="bg-white border-t border-gray-100 pt-12 sm:pt-16 pb-8 w-full overflow-x-clip">
       {/* Top Value Badges Bar */}
-      <div className="w-full px-4 sm:px-6 lg:px-10 grid grid-cols-2 md:grid-cols-4 gap-6 pb-12 border-b border-gray-100 text-xs">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-orange-500" />
-          <div>
+      <div className="w-full px-4 sm:px-6 lg:px-10 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 pb-10 sm:pb-12 border-b border-gray-100 text-xs">
+        <div className="flex items-center gap-2 min-w-0">
+          <ShieldCheck className="w-5 h-5 text-orange-500 shrink-0" />
+          <div className="min-w-0">
             <p className="font-bold">Premium Quality</p>
             <p className="text-gray-400 text-[10px]">Elegant, quality fabrics</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-orange-500" />
-          <div>
+        <div className="flex items-center gap-2 min-w-0">
+          <ShieldCheck className="w-5 h-5 text-orange-500 shrink-0" />
+          <div className="min-w-0">
             <p className="font-bold">Fast Delivery</p>
             <p className="text-gray-400 text-[10px]">Delivery across Pakistan</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-orange-500" />
-          <div>
+        <div className="flex items-center gap-2 min-w-0">
+          <ShieldCheck className="w-5 h-5 text-orange-500 shrink-0" />
+          <div className="min-w-0">
             <p className="font-bold">Secure Checkout</p>
             <p className="text-gray-400 text-[10px]">Your data is protected</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-orange-500" />
-          <div>
+        <div className="flex items-center gap-2 min-w-0">
+          <ShieldCheck className="w-5 h-5 text-orange-500 shrink-0" />
+          <div className="min-w-0">
             <p className="font-bold">Customer Satisfaction</p>
             <p className="text-gray-400 text-[10px]">100% satisfaction guarantee</p>
           </div>
@@ -253,9 +253,9 @@ const Footer = () => {
       </div>
 
       {/* Footer Bottom Bar */}
-      <div className="w-full px-4 sm:px-6 lg:px-10 pt-6 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4 text-[11px] text-gray-400">
+      <div className="w-full px-4 sm:px-6 lg:px-10 pt-6 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4 text-[11px] text-gray-400 text-center sm:text-left">
         <p>© 2026 Sha Ahm Collections. All rights reserved.</p>
-        <div className="flex gap-6">
+        <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
           <button type="button" onClick={() => setActiveInfoKey('privacy')} className="hover:text-orange-500 transition-colors cursor-pointer">Privacy Policy</button>
           <button type="button" onClick={() => setActiveInfoKey('terms')} className="hover:text-orange-500 transition-colors cursor-pointer">Terms of Service</button>
           <button type="button" onClick={() => setActiveInfoKey('cookies')} className="hover:text-orange-500 transition-colors cursor-pointer">Cookie Preferences</button>
@@ -269,7 +269,7 @@ const Footer = () => {
           onClick={() => setActiveInfoKey(null)}
         >
           <div
-            className="bg-white border border-gray-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4"
+            className="bg-white border border-gray-200 rounded-2xl max-w-md w-full max-h-[85dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">

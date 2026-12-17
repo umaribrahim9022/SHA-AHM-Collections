@@ -30,6 +30,35 @@ Size & Discounted Pricing:
 
 Crafted from ultra-soft, premium medical-grade silicone, it naturally mimics the weight, drape, and texture of natural tissue, preventing shoulder strain and spinal imbalance caused by unilateral surgery. The flat, ergonomic back sits flush and comfortable against the chest wall or inside mastectomy bra pockets. Discreet, skin-safe, durable, and easy to maintain, it helps you move with natural confidence every day.`;
 
+const DEFAULT_SILICON_PRICING = [
+  {
+    code: "Small",
+    label: "Small",
+    hint: "Sizes 2–4 (150g–250g)",
+    originalPrice: 12000,
+    finalPrice: 10000,
+  },
+  {
+    code: "Medium",
+    label: "Medium",
+    hint: "Sizes 5–8 (300g–600g)",
+    originalPrice: 15000,
+    finalPrice: 12000,
+  },
+  {
+    code: "Large",
+    label: "Large",
+    hint: "Sizes 9–12 (700g–1000g)",
+    originalPrice: 18000,
+    finalPrice: 15000,
+  },
+];
+
+const DEFAULT_SILICON_INSTRUCTIONS = `Daily Cleaning: Wash gently with mild lukewarm soapy water and pat dry with a soft towel.
+Compatible Fit: Designed for mastectomy pocket bras and supportive everyday bras.
+Safe Storage: Store inside the provided cradle box when not in use to keep its natural contour intact.
+Precaution: Keep away from sharp objects, pins, and direct heat.`;
+
 const LOCAL_IMAGES = [
   "silicon-form-1.webp",
   "silicon-form-2.webp",
@@ -46,7 +75,7 @@ async function uploadOrFallback(filename) {
     const res = await cloudinary.uploader.upload(filePath, {
       folder: process.env.CLOUDINARY_FOLDER || "shaahm",
       resource_type: "image",
-      transformation: [{ quality: "auto", fetch_format: "auto" }],
+      transformation: [{ quality: "auto", fetch_format: "webp" }],
     });
     return res.secure_url;
   }
@@ -75,6 +104,9 @@ try {
     console.log(`Image ready (${imgName}): ${url}`);
   }
 
+  const chartUrl = await uploadOrFallback("silicon-size-chart.webp");
+  console.log(`Chart image ready: ${chartUrl}`);
+
   const existing = await prisma.products.findFirst({
     where: {
       CategoryId: category.id,
@@ -96,6 +128,9 @@ try {
         isTrending: true,
         productImg: uploadedUrls[0],
         images: uploadedUrls,
+        sizePricing: DEFAULT_SILICON_PRICING,
+        sizeChartImg: chartUrl,
+        instructions: DEFAULT_SILICON_INSTRUCTIONS,
       },
     });
     console.log("Updated existing Silicon Breast Form product:", savedProduct.id);
@@ -112,18 +147,19 @@ try {
         CategoryId: category.id,
         productImg: uploadedUrls[0],
         images: uploadedUrls,
+        sizePricing: DEFAULT_SILICON_PRICING,
+        sizeChartImg: chartUrl,
+        instructions: DEFAULT_SILICON_INSTRUCTIONS,
       },
     });
     console.log("Created Silicon Breast Form product:", savedProduct.id);
   }
 
-  // Also replace Silicon Forms placeholder category image if still using placehold.co
   if (!category.CategoryImg || category.CategoryImg.includes("placehold.co")) {
     await prisma.categories.update({
       where: { id: category.id },
       data: { CategoryImg: uploadedUrls[0] },
     });
-    console.log("Updated Silicon Forms category thumbnail too.");
   }
 
   fastCacheInvalidate();
@@ -135,4 +171,3 @@ try {
     redis.disconnect();
   }
 }
-

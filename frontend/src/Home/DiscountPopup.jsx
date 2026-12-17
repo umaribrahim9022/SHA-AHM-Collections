@@ -125,11 +125,11 @@ const DiscountPopup = () => {
       onClick={handleClose}
     >
       <div
-        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100"
+        className="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-gray-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Banner Header (Admin Configurable) */}
-        <div className="bg-gradient-to-r from-[#17090e] via-[#260c16] to-[#17090e] px-6 py-4 flex items-center justify-between text-white">
+        <div className="bg-gradient-to-r from-[#17090e] via-[#260c16] to-[#17090e] px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between text-white sticky top-0 z-10">
           <div className="flex items-center gap-2 text-xs font-extrabold tracking-widest uppercase truncate pr-2">
             <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
             <span className="truncate">{settings.heading || 'EXCLUSIVE LIMITED TIME OFFER'}</span>
@@ -146,10 +146,10 @@ const DiscountPopup = () => {
 
         {/* Body */}
         {isCustomMode ? (
-          <div className="p-6">
-            <div className="flex flex-col sm:flex-row gap-5 items-center">
+          <div className="p-4 sm:p-6">
+            <div className="flex flex-col sm:flex-row gap-4 sm:gap-5 items-center">
               {settings.customImage && (
-                <div className="w-40 h-44 rounded-2xl overflow-hidden bg-gray-100 shrink-0 border border-gray-100">
+                <div className="w-36 h-40 sm:w-40 sm:h-44 rounded-2xl overflow-hidden bg-gray-100 shrink-0 border border-gray-100">
                   <img
                     src={settings.customImage}
                     alt={settings.customTitle}
@@ -185,7 +185,7 @@ const DiscountPopup = () => {
             </div>
           </div>
         ) : (
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               {Number(currentProduct.Discount) > 0 ? (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 text-orange-600 text-xs font-bold">
@@ -215,7 +215,7 @@ const DiscountPopup = () => {
                     state: { product: currentProduct },
                   });
                 }}
-                className="w-full aspect-square rounded-2xl overflow-hidden bg-gray-100 border border-gray-100 cursor-pointer group"
+                className="w-full aspect-square max-h-56 sm:max-h-none rounded-2xl overflow-hidden bg-gray-100 border border-gray-100 cursor-pointer group"
               >
                 <img
                   src={currentProduct.productImg || '/logo.webp'}

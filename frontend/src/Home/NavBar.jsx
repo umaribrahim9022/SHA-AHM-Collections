@@ -171,18 +171,18 @@ const Navbar = () => {
         }`}
       >
         <div
-          className={`mx-auto flex items-center justify-between gap-3 sm:gap-4 transition-all duration-300 ease-out backdrop-blur-xl ${
+          className={`mx-auto flex items-center justify-between gap-2 sm:gap-4 transition-all duration-300 ease-out backdrop-blur-xl ${
             isScrolled
-              ? 'pointer-events-auto max-w-7xl h-14 sm:h-16 px-3 sm:px-5 rounded-full bg-[#fffdfb]/90 border border-[#c99a4e]/30 shadow-[0_12px_36px_-10px_rgba(166,124,82,0.18)]'
-              : 'w-full max-w-full h-16 sm:h-[72px] px-4 sm:px-6 lg:px-10 rounded-none bg-[#fffdfb]/92 border-b border-[#e5d2c5] shadow-none'
+              ? 'pointer-events-auto max-w-7xl h-14 sm:h-16 px-2.5 sm:px-5 rounded-full bg-[#fffdfb]/90 border border-[#c99a4e]/30 shadow-[0_12px_36px_-10px_rgba(166,124,82,0.18)]'
+              : 'w-full max-w-full h-14 sm:h-[72px] px-3 sm:px-6 lg:px-10 rounded-none bg-[#fffdfb]/92 border-b border-[#e5d2c5] shadow-none'
           }`}
         >
 
-          <Link to="/" className="flex items-center gap-2 shrink-0 pl-0.5">
-            <img src="/logo.webp" alt="Sha Ahm Collections" className="h-9 w-9 rounded-full object-cover ring-1 ring-[#c99a4e]/50" />
+          <Link to="/" className="flex items-center gap-1.5 sm:gap-2 shrink-0 pl-0.5 min-w-0">
+            <img src="/logo.webp" alt="Sha Ahm Collections" className="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover ring-1 ring-[#c99a4e]/50 shrink-0" />
             <span className="leading-tight">
-              <span className="block text-base sm:text-lg font-medium tracking-wide text-[#1c1817]" style={{fontFamily:"'Playfair Display', serif"}}>Sha Ahm</span>
-              <span className="block text-[9px] italic tracking-widest uppercase text-[#a67c52]">Collections</span>
+              <span className="block text-sm sm:text-lg font-medium tracking-wide text-[#1c1817] truncate" style={{fontFamily:"'Playfair Display', serif"}}>Sha Ahm</span>
+              <span className="block text-[8px] sm:text-[9px] italic tracking-widest uppercase text-[#a67c52]">Collections</span>
             </span>
           </Link>
 
@@ -356,7 +356,7 @@ const Navbar = () => {
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
             <div className="relative" ref={userMenuRef}>
               <button
                 type="button"
@@ -379,7 +379,7 @@ const Navbar = () => {
                 )}
               </button>
               {isUserMenuOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-[#240913] border border-gray-100 dark:border-white/10 shadow-2xl rounded-2xl py-2 z-50 overflow-hidden">
+                <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#240913] border border-gray-100 dark:border-white/10 shadow-2xl rounded-2xl py-2 z-50 overflow-hidden">
                   {isAuthenticated ? (
                     <>
                       {/* User Identity Header */}
@@ -541,8 +541,8 @@ const Navbar = () => {
           <div
             className={
               isScrolled
-                ? 'pointer-events-auto md:hidden mx-auto max-w-7xl mt-2.5 rounded-3xl border border-[#c99a4e]/25 bg-[#fffdfb]/95 backdrop-blur-xl px-5 py-4 space-y-4 shadow-2xl'
-                : 'md:hidden border-t border-[#e5d2c5] bg-[#fffdfb] px-6 py-4 space-y-4 shadow-xl'
+                ? 'pointer-events-auto md:hidden mx-auto max-w-7xl mt-2.5 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-3xl border border-[#c99a4e]/25 bg-[#fffdfb]/95 backdrop-blur-xl px-4 sm:px-5 py-4 space-y-4 shadow-2xl'
+                : 'md:hidden max-h-[calc(100dvh-5.5rem)] overflow-y-auto border-t border-[#e5d2c5] bg-[#fffdfb] px-4 sm:px-6 py-4 space-y-4 shadow-xl'
             }
           >
             <div className="relative">

@@ -30,6 +30,11 @@ export const addRecentlyViewed = (product) => {
     CategoryId: product.CategoryId || product.category?.id || null,
     category: product.category || null,
     description: product.description || '',
+    stock: product.stock,
+    images: product.images || null,
+    sizePricing: product.sizePricing || null,
+    sizeChartImg: product.sizeChartImg || null,
+    instructions: product.instructions || null,
     viewedAt: Date.now(),
   };
 

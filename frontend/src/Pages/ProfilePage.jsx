@@ -388,20 +388,20 @@ const ProfilePage = () => {
     : null;
 
   return (
-    <div className="min-h-screen bg-white text-gray-900 font-sans antialiased flex flex-col justify-between">
+    <div className="min-h-screen w-full overflow-x-clip bg-white text-gray-900 font-sans antialiased flex flex-col justify-between">
       <Navbar />
 
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="inline-flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-orange-500 mb-6 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-orange-500 mb-5 sm:mb-6 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Store
         </button>
 
         {/* Top Profile Banner */}
-        <div className="rounded-3xl bg-gradient-to-r from-[#17090e] via-[#2b0d18] to-[#17090e] border border-[#e0a458]/25 p-6 sm:p-8 text-white shadow-xl mb-8">
+        <div className="rounded-3xl bg-gradient-to-r from-[#17090e] via-[#2b0d18] to-[#17090e] border border-[#e0a458]/25 p-4 sm:p-8 text-white shadow-xl mb-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="flex items-center gap-4 sm:gap-5">
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#e0a458] to-orange-500 text-[#1a0a10] font-black text-2xl sm:text-3xl flex items-center justify-center shadow-lg shrink-0">

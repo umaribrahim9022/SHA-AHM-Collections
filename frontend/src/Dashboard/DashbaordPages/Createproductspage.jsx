@@ -1,13 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  X, 
-  ImageIcon, 
-  ChevronDown, 
-  Flame, 
-  Pencil, 
-  Trash2, 
-  Search, 
-  Loader2 
+import {
+  X,
+  ImageIcon,
+  ChevronDown,
+  Flame,
+  Pencil,
+  Trash2,
+  Search,
+  Loader2,
+  Ruler,
+  Upload,
 } from 'lucide-react';
 import Input from '../../Components/Input';
 import Button from '../../Components/Button';
@@ -16,6 +18,209 @@ import { API_BASE, invalidateClientCache } from '../../utils/apiClient';
 import { toast } from 'sonner';
 
 const BACKEND_URL = API_BASE;
+
+const DEFAULT_SIZE_TIERS = [
+  { code: 'Small', label: 'Small', hint: 'Sizes 2–4 (150g–250g)', originalPrice: 12000, finalPrice: 10000 },
+  { code: 'Medium', label: 'Medium', hint: 'Sizes 5–8 (300g–600g)', originalPrice: 15000, finalPrice: 12000 },
+  { code: 'Large', label: 'Large', hint: 'Sizes 9–12 (700g–1000g)', originalPrice: 18000, finalPrice: 15000 },
+];
+
+const DEFAULT_CARE_INSTRUCTIONS = `Daily Cleaning: Wash gently with mild lukewarm soapy water and pat dry with a soft towel.
+Compatible Fit: Designed for mastectomy pocket bras and supportive everyday bras.
+Safe Storage: Store inside the provided cradle box when not in use to keep its natural contour intact.
+Precaution: Keep away from sharp objects, pins, and direct heat.`;
+
+const cloneDefaultTiers = () => DEFAULT_SIZE_TIERS.map((t) => ({ ...t }));
+
+const computeDiscountPct = (beforePrice, afterPrice) => {
+  const b = Number(beforePrice) || 0;
+  const a = Number(afterPrice) || 0;
+  if (b <= 0 || a <= 0 || a >= b) return 0;
+  return Math.round(((b - a) / b) * 100);
+};
+
+const syncBasePriceFromTiers = (tiers, fallbackPrice, fallbackDiscount) => {
+  if (!Array.isArray(tiers) || tiers.length === 0) {
+    return {
+      price: Number(fallbackPrice) || 0,
+      Discount: Number(fallbackDiscount) || 0,
+    };
+  }
+  const firstTier = tiers[0];
+  const orig = Number(firstTier?.originalPrice) || 0;
+  const fin = Number(firstTier?.finalPrice) || 0;
+  const syncedPrice = orig > 0 ? orig : fin;
+  if (syncedPrice <= 0) {
+    return {
+      price: Number(fallbackPrice) || 0,
+      Discount: Number(fallbackDiscount) || 0,
+    };
+  }
+  const syncedDiscount = orig > fin && fin > 0 ? computeDiscountPct(orig, fin) : 0;
+  return { price: syncedPrice, Discount: syncedDiscount };
+};
+
+const SizePricingFieldsPanel = ({
+  enabled,
+  onToggle,
+  tiers,
+  onTierChange,
+  sizeChartImg,
+  onSizeChartImgChange,
+  instructions,
+  onInstructionsChange,
+  onUploadChart,
+  isUploadingChart,
+}) => {
+  const chartFileRef = useRef(null);
+
+  return (
+    <div className="rounded-xl border border-orange-200 bg-orange-50/40 p-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Ruler className="w-4 h-4 text-orange-600" />
+          <div>
+            <p className="text-xs font-bold text-gray-900">
+              Size-Wise Pricing (Small / Medium / Large), Size Chart &amp; Instructions
+            </p>
+            <p className="text-[11px] text-gray-500">
+              Set separate Before &amp; After discount rates per size, upload size chart, and edit care instructions.
+            </p>
+          </div>
+        </div>
+        <label className="inline-flex items-center gap-2 text-xs font-bold text-gray-800 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={enabled}
+            onChange={(e) => onToggle(e.target.checked)}
+            className="w-4 h-4 text-orange-600 rounded-sm"
+          />
+          <span>Enable Size Pricing</span>
+        </label>
+      </div>
+
+      {enabled && (
+        <div className="overflow-x-auto bg-white border border-orange-200/80 rounded-lg">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-orange-50/70 border-b border-orange-100 text-[11px] text-gray-600 uppercase">
+              <tr>
+                <th className="px-3 py-2">Size</th>
+                <th className="px-3 py-2">Size / Weight Hint</th>
+                <th className="px-3 py-2">Before Price (Rs.)</th>
+                <th className="px-3 py-2">After Price (Rs.)</th>
+                <th className="px-3 py-2">Discount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {tiers.map((tier, idx) => {
+                const offPct = computeDiscountPct(tier.originalPrice, tier.finalPrice);
+                return (
+                  <tr key={tier.code || idx}>
+                    <td className="px-3 py-2 font-bold text-gray-900 whitespace-nowrap">
+                      {tier.label || tier.code}
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        type="text"
+                        value={tier.hint || ''}
+                        onChange={(e) => onTierChange(idx, 'hint', e.target.value)}
+                        placeholder="e.g. Sizes 2–4 (150g–250g)"
+                        className="w-full min-w-[140px] px-2.5 py-1 border border-gray-200 rounded-md focus:outline-none focus:border-orange-500"
+                      />
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        type="number"
+                        min="1"
+                        value={tier.originalPrice ?? ''}
+                        onChange={(e) => onTierChange(idx, 'originalPrice', e.target.value)}
+                        className="w-24 px-2.5 py-1 border border-gray-200 rounded-md focus:outline-none focus:border-orange-500"
+                      />
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        type="number"
+                        min="1"
+                        value={tier.finalPrice ?? ''}
+                        onChange={(e) => onTierChange(idx, 'finalPrice', e.target.value)}
+                        className="w-24 px-2.5 py-1 border border-gray-200 rounded-md focus:outline-none focus:border-orange-500 font-bold"
+                      />
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      {offPct > 0 ? (
+                        <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-600 font-bold text-[11px]">
+                          -{offPct}% OFF
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-gray-400">0%</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Size Chart Image + Care Instructions */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+        <div className="space-y-2">
+          <label className="block text-xs font-semibold text-gray-800">
+            Size Chart Image URL (or Upload)
+          </label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={sizeChartImg || ''}
+              onChange={(e) => onSizeChartImgChange(e.target.value)}
+              placeholder="/products/silicon-size-chart.webp or https://..."
+              className="flex-1 px-3 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-orange-500"
+            />
+            <button
+              type="button"
+              onClick={() => chartFileRef.current?.click()}
+              disabled={isUploadingChart}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold bg-gray-900 hover:bg-orange-600 text-white rounded-lg disabled:opacity-50 cursor-pointer shrink-0"
+            >
+              {isUploadingChart ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+              <span>{isUploadingChart ? 'Uploading...' : 'Upload'}</span>
+            </button>
+            <input
+              ref={chartFileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) onUploadChart(file);
+                e.target.value = '';
+              }}
+            />
+          </div>
+          {sizeChartImg && (
+            <div className="rounded-lg border border-gray-200 bg-white p-1.5 max-h-32 overflow-hidden flex items-center justify-center">
+              <img src={sizeChartImg} alt="Size chart preview" className="max-h-28 w-auto object-contain" />
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold text-gray-800">
+            Care &amp; Usage Instructions (1 bullet per line)
+          </label>
+          <textarea
+            rows={4}
+            value={instructions || ''}
+            onChange={(e) => onInstructionsChange(e.target.value)}
+            placeholder="Daily Cleaning: Wash gently with mild soap...&#10;Compatible Fit: Mastectomy pocket bras...&#10;Safe Storage: Store inside cradle box..."
+            className="w-full px-3 py-2 text-xs bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-orange-500"
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const CreateProductsPage = () => {
   const [formData, setFormData] = useState({
@@ -53,6 +258,13 @@ const CreateProductsPage = () => {
   const [showQuickEditor, setShowQuickEditor] = useState(false);
   const [quickEdits, setQuickEdits] = useState({});
   const [isSavingQuickEdits, setIsSavingQuickEdits] = useState(false);
+
+  // Add-Form Size Pricing, Size Chart & Instructions State
+  const [addUseSizePricing, setAddUseSizePricing] = useState(false);
+  const [addSizePricing, setAddSizePricing] = useState(cloneDefaultTiers);
+  const [addSizeChartImg, setAddSizeChartImg] = useState('');
+  const [addInstructions, setAddInstructions] = useState('');
+  const [isUploadingChart, setIsUploadingChart] = useState(false);
 
   const fetchProducts = async () => {
     setProductsLoading(true);
@@ -109,6 +321,44 @@ const CreateProductsPage = () => {
       ...prev, 
       [name]: type === 'checkbox' ? checked : value 
     }));
+    if (name === 'CategoryId') {
+      const matchedCat = categories.find((c) => c.id === value);
+      if ((matchedCat?.name || '').toLowerCase().includes('silicon')) {
+        setAddUseSizePricing(true);
+        if (!addInstructions.trim()) setAddInstructions(DEFAULT_CARE_INSTRUCTIONS);
+        if (!addSizeChartImg.trim()) setAddSizeChartImg('/products/silicon-size-chart.webp');
+      }
+    }
+  };
+
+  const uploadSingleImageUrl = async (file) => {
+    const dataUrl = await readFileAsDataUrl(file);
+    const res = await axios.post(
+      `${BACKEND_URL}/upload-image`,
+      { dataUrl, fileName: file.name },
+      { withCredentials: true }
+    );
+    if (!res.data?.success || !res.data?.url) {
+      throw new Error(res.data?.message || 'Image upload failed');
+    }
+    return res.data.url;
+  };
+
+  const handleUploadChart = async (file, onSuccess) => {
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select a valid image file (PNG, JPG, WEBP).');
+      return;
+    }
+    setIsUploadingChart(true);
+    try {
+      const url = await uploadSingleImageUrl(file);
+      onSuccess(url);
+      toast.success('Size chart image uploaded!');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to upload size chart image.');
+    } finally {
+      setIsUploadingChart(false);
+    }
   };
 
   const readFileAsDataUrl = (file) =>
@@ -213,20 +463,45 @@ const CreateProductsPage = () => {
 
     setIsLoading(true);
     try {
+      const cleanedTiers = addUseSizePricing
+        ? addSizePricing.map((t) => ({
+            code: t.code,
+            label: t.label || t.code,
+            hint: t.hint || '',
+            originalPrice: Number(t.originalPrice) || 0,
+            finalPrice: Number(t.finalPrice) || 0,
+          }))
+        : null;
+
+      const fallbackPrice =
+        Number(formData.price) ||
+        (cleanedTiers?.[0]?.originalPrice > 0 ? cleanedTiers[0].originalPrice : 0);
+      const fallbackDiscount =
+        formData.discount !== ''
+          ? Number(formData.discount)
+          : cleanedTiers?.[0]
+          ? computeDiscountPct(cleanedTiers[0].originalPrice, cleanedTiers[0].finalPrice)
+          : 0;
+
+      const syncedBase = syncBasePriceFromTiers(cleanedTiers, fallbackPrice, fallbackDiscount);
+
       const payload = { 
         ...formData, 
         productImg: uploadedImages[0],
         images: uploadedImages,
-        price: Number(formData.price), 
-        Discount: Number(formData.discount),
+        price: syncedBase.price, 
+        Discount: syncedBase.Discount,
         stock: formData.stock === '' ? 25 : Math.max(0, Math.floor(Number(formData.stock))),
-        isTrending: Boolean(formData.isTrending)
+        isTrending: Boolean(formData.isTrending),
+        sizePricing: cleanedTiers,
+        sizeChartImg: addSizeChartImg.trim() || null,
+        instructions: addInstructions.trim() || null,
       };
 
       await axios.post(`${BACKEND_URL}/createProduct`, payload, {
         withCredentials: true,
       });
-      invalidateClientCache('/storefront/home', '/products', '/categories');
+      invalidateClientCache();
 
       toast.success('Product Created Successfully!');
       setFormData({ 
@@ -239,6 +514,10 @@ const CreateProductsPage = () => {
         CategoryId: '', 
         isTrending: false 
       });
+      setAddUseSizePricing(false);
+      setAddSizePricing(cloneDefaultTiers());
+      setAddSizeChartImg('');
+      setAddInstructions('');
       removeImage();
       fetchProducts();
     } catch (error) {
@@ -258,7 +537,7 @@ const CreateProductsPage = () => {
         { withCredentials: true }
       );
       toast.success(res.data?.message || 'Trending status updated!');
-      invalidateClientCache('/storefront/home', '/products/trending', `/product/${product.id}`);
+      invalidateClientCache();
       setProducts((prev) =>
         prev.map((p) => (p.id === product.id ? { ...p, isTrending: !p.isTrending } : p))
       );
@@ -274,7 +553,7 @@ const CreateProductsPage = () => {
         withCredentials: true,
       });
       toast.success('Product deleted successfully');
-      invalidateClientCache('/storefront/home', '/products', '/categories', `/product/${id}`);
+      invalidateClientCache();
       setProducts((prev) => prev.filter((p) => p.id !== id));
       setDeleteConfirmId(null);
     } catch (err) {
@@ -284,6 +563,11 @@ const CreateProductsPage = () => {
 
   // Edit Modal Handlers
   const openEditModal = (product) => {
+    const hasSavedTiers = Array.isArray(product.sizePricing) && product.sizePricing.length > 0;
+    const isSilicon =
+      (product.category?.name || '').toLowerCase().includes('silicon') ||
+      (product.title || product.name || '').toLowerCase().includes('silicone breast form');
+
     setEditingProduct(product);
     setEditFormData({
       name: product.name || '',
@@ -295,6 +579,14 @@ const CreateProductsPage = () => {
       CategoryId: product.CategoryId || '',
       productImg: product.productImg || '',
       isTrending: Boolean(product.isTrending),
+      useSizePricing: hasSavedTiers || isSilicon,
+      sizePricing: hasSavedTiers
+        ? product.sizePricing.map((t) => ({ ...t }))
+        : cloneDefaultTiers(),
+      sizeChartImg:
+        product.sizeChartImg || (isSilicon ? '/products/silicon-size-chart.webp' : ''),
+      instructions:
+        product.instructions || (isSilicon ? DEFAULT_CARE_INSTRUCTIONS : ''),
     });
   };
 
@@ -367,7 +659,7 @@ const CreateProductsPage = () => {
         }
       }
 
-      invalidateClientCache('/storefront/home', '/products', '/categories');
+      invalidateClientCache();
       setProducts((prev) => prev.map((p) => updatedMap.get(p.id) || p));
       toast.success(`Updated ${changedProducts.length} product(s) from Quick Editor!`);
       setShowQuickEditor(false);
@@ -382,12 +674,35 @@ const CreateProductsPage = () => {
     e.preventDefault();
     setIsUpdating(true);
     try {
+      const cleanedEditTiers = editFormData.useSizePricing
+        ? (editFormData.sizePricing || []).map((t) => ({
+            code: t.code,
+            label: t.label || t.code,
+            hint: t.hint || '',
+            originalPrice: Number(t.originalPrice) || 0,
+            finalPrice: Number(t.finalPrice) || 0,
+          }))
+        : null;
+
+      const syncedBase = syncBasePriceFromTiers(
+        cleanedEditTiers,
+        editFormData.price,
+        editFormData.Discount
+      );
+
       const payload = {
-        ...editFormData,
-        price: Number(editFormData.price),
-        Discount: Number(editFormData.Discount),
+        name: editFormData.name,
+        title: editFormData.title,
+        price: syncedBase.price,
+        Discount: syncedBase.Discount,
         stock: Math.max(0, Math.floor(Number(editFormData.stock ?? 0))),
+        description: editFormData.description,
+        CategoryId: editFormData.CategoryId,
+        productImg: editFormData.productImg,
         isTrending: Boolean(editFormData.isTrending),
+        sizePricing: cleanedEditTiers,
+        sizeChartImg: editFormData.sizeChartImg?.trim() || null,
+        instructions: editFormData.instructions?.trim() || null,
       };
 
       const res = await axios.put(`${BACKEND_URL}/products/${editingProduct.id}`, payload, {
@@ -395,7 +710,7 @@ const CreateProductsPage = () => {
       });
 
       toast.success(res.data?.message || 'Product updated successfully!');
-      invalidateClientCache('/storefront/home', '/products', '/categories', `/product/${editingProduct.id}`);
+      invalidateClientCache();
       setProducts((prev) =>
         prev.map((p) => (p.id === editingProduct.id ? res.data.data : p))
       );
@@ -524,6 +839,23 @@ const CreateProductsPage = () => {
               required
             />
           </div>
+
+          <SizePricingFieldsPanel
+            enabled={addUseSizePricing}
+            onToggle={setAddUseSizePricing}
+            tiers={addSizePricing}
+            onTierChange={(idx, field, val) =>
+              setAddSizePricing((prev) =>
+                prev.map((row, i) => (i === idx ? { ...row, [field]: val } : row))
+              )
+            }
+            sizeChartImg={addSizeChartImg}
+            onSizeChartImgChange={setAddSizeChartImg}
+            instructions={addInstructions}
+            onInstructionsChange={setAddInstructions}
+            onUploadChart={(file) => handleUploadChart(file, setAddSizeChartImg)}
+            isUploadingChart={isUploadingChart}
+          />
 
           {/* Trending Option Checkbox */}
           <div className="bg-orange-50/60 border border-orange-200 rounded-lg p-3.5 flex items-center justify-between">
@@ -854,21 +1186,41 @@ const CreateProductsPage = () => {
 
                       {/* Price & Discount */}
                       <td className="px-5 py-3.5">
-                        <div className="space-y-0.5">
-                          <span className="font-bold text-gray-900">
-                            Rs. {Math.round(finalPrice).toLocaleString()}
-                          </span>
-                          {p.Discount > 0 ? (
-                            <div className="flex items-center gap-1.5 text-[11px]">
-                              <span className="text-gray-400 line-through">Rs. {p.price}</span>
-                              <span className="font-bold text-red-600 bg-red-50 px-1.5 rounded-sm">
-                                -{p.Discount}%
-                              </span>
+                        {Array.isArray(p.sizePricing) && p.sizePricing.length > 0 ? (
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap gap-1">
+                              {p.sizePricing.map((tier) => (
+                                <span
+                                  key={tier.code}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-orange-50 border border-orange-200 text-[10px] font-bold text-gray-900"
+                                >
+                                  {(tier.label || tier.code).slice(0, 1)}: Rs. {Number(tier.finalPrice).toLocaleString()}
+                                </span>
+                              ))}
                             </div>
-                          ) : (
-                            <span className="block text-[11px] text-gray-400">No discount</span>
-                          )}
-                        </div>
+                            {(p.sizeChartImg || p.instructions) && (
+                              <span className="inline-block text-[10px] font-semibold text-orange-600">
+                                Size Chart &amp; Instructions attached
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="space-y-0.5">
+                            <span className="font-bold text-gray-900">
+                              Rs. {Math.round(finalPrice).toLocaleString()}
+                            </span>
+                            {p.Discount > 0 ? (
+                              <div className="flex items-center gap-1.5 text-[11px]">
+                                <span className="text-gray-400 line-through">Rs. {p.price}</span>
+                                <span className="font-bold text-red-600 bg-red-50 px-1.5 rounded-sm">
+                                  -{p.Discount}%
+                                </span>
+                              </div>
+                            ) : (
+                              <span className="block text-[11px] text-gray-400">No discount</span>
+                            )}
+                          </div>
+                        )}
                       </td>
 
                       {/* Stock Status */}
@@ -963,7 +1315,7 @@ const CreateProductsPage = () => {
       {/* ─── EDIT PRODUCT MODAL ─────────────────────────────────────────── */}
       {editingProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-base font-bold text-gray-900">Edit Product</h3>
               <button
@@ -1068,6 +1420,43 @@ const CreateProductsPage = () => {
                   required
                 />
               </div>
+
+              <SizePricingFieldsPanel
+                enabled={Boolean(editFormData.useSizePricing)}
+                onToggle={(checked) =>
+                  setEditFormData((prev) => ({
+                    ...prev,
+                    useSizePricing: checked,
+                    sizePricing:
+                      Array.isArray(prev.sizePricing) && prev.sizePricing.length > 0
+                        ? prev.sizePricing
+                        : cloneDefaultTiers(),
+                  }))
+                }
+                tiers={editFormData.sizePricing || cloneDefaultTiers()}
+                onTierChange={(idx, field, val) =>
+                  setEditFormData((prev) => ({
+                    ...prev,
+                    sizePricing: (prev.sizePricing || cloneDefaultTiers()).map((row, i) =>
+                      i === idx ? { ...row, [field]: val } : row
+                    ),
+                  }))
+                }
+                sizeChartImg={editFormData.sizeChartImg || ''}
+                onSizeChartImgChange={(val) =>
+                  setEditFormData((prev) => ({ ...prev, sizeChartImg: val }))
+                }
+                instructions={editFormData.instructions || ''}
+                onInstructionsChange={(val) =>
+                  setEditFormData((prev) => ({ ...prev, instructions: val }))
+                }
+                onUploadChart={(file) =>
+                  handleUploadChart(file, (url) =>
+                    setEditFormData((prev) => ({ ...prev, sizeChartImg: url }))
+                  )
+                }
+                isUploadingChart={isUploadingChart}
+              />
 
               {/* Trending toggle */}
               <label className="flex items-center gap-2 p-3 bg-orange-50 border border-orange-200 rounded-lg cursor-pointer">

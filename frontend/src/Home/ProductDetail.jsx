@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { cachedGet, API_BASE } from '../utils/apiClient';
+import { cachedGet, freshGet, API_BASE } from '../utils/apiClient';
 import { trackViewContent, trackAddToCart } from '../utils/analytics';
 import { addRecentlyViewed, getRecentlyViewed } from '../utils/recentlyViewed';
 import {
@@ -214,11 +214,49 @@ const ProductDetail = () => {
       setIsLoading(false);
     } else if ((product?.id || product?._id) !== id) {
       setProduct(null);
+      setIsLoading(true);
     }
   }
 
+  const hasFallbackForId = Boolean(
+    location.state?.product && (location.state.product.id || location.state.product._id) === id
+  );
+
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, [id]);
+
+  // Always revalidate the latest product from the backend (even when opened via card state)
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+
+    freshGet(`/product/${id}`, 60_000)
+      .then((data) => {
+        if (!active) return;
+        if (data && data.success && data.data) {
+          setProduct(data.data);
+        } else if (!hasFallbackForId) {
+          setError('Product not found.');
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error('Failed to fetch product detail:', err);
+        if (!hasFallbackForId) {
+          setError(err.response?.data?.message || 'Failed to load product details');
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, hasFallbackForId]);
+
+  useEffect(() => {
     let active = true;
 
     if (product?.title || product?.name) {
@@ -253,30 +291,6 @@ const ProductDetail = () => {
       Promise.resolve().then(() => {
         if (active) setRecentlyViewed(recentList);
       });
-    }
-
-    if (!product && id) {
-      const fetchProduct = async () => {
-        setIsLoading(true);
-        try {
-          const data = await cachedGet(`/product/${id}`, 60_000);
-
-          if (!active) return;
-          if (data && data.success) {
-            setProduct(data.data);
-          } else {
-            setError('Product not found.');
-          }
-        } catch (err) {
-          if (!active) return;
-          console.error('Failed to fetch product detail:', err);
-          setError(err.response?.data?.message || 'Failed to load product details');
-        } finally {
-          if (active) setIsLoading(false);
-        }
-      };
-
-      fetchProduct();
     }
 
     return () => {
@@ -408,7 +422,16 @@ const ProductDetail = () => {
   let discountBadge = null;
   let categoryName = '';
   let isSiliconProduct = false;
+  let hasCustomSizePricing = false;
+  let resolvedSizeTiers = SILICON_SIZE_OPTIONS;
   let activeSiliconSize = SILICON_SIZE_OPTIONS[0];
+  let resolvedSizeChartImg = '/products/silicon-size-chart.webp';
+  let resolvedCareLines = [
+    'Daily Cleaning: Wash gently with mild lukewarm soapy water and pat dry with a soft towel.',
+    'Compatible Fit: Designed for mastectomy pocket bras and supportive everyday bras.',
+    'Safe Storage: Store inside the provided cradle box when not in use to keep its natural contour intact.',
+    'Precaution: Keep away from sharp objects, pins, and direct heat.',
+  ];
 
   if (product) {
     categoryName = product.category?.name || product.categoryName || '';
@@ -416,11 +439,42 @@ const ProductDetail = () => {
       categoryName.toLowerCase().includes('silicon') ||
       (product.title || product.name || '').toLowerCase().includes('silicone breast form');
 
-    if (isSiliconProduct) {
+    if (Array.isArray(product.sizePricing) && product.sizePricing.length > 0) {
+      hasCustomSizePricing = true;
+      resolvedSizeTiers = product.sizePricing.map((tier) => {
+        const orig = Number(tier.originalPrice) || 0;
+        const fin = Number(tier.finalPrice) || orig;
+        const offPct = orig > fin && orig > 0 ? Math.round(((orig - fin) / orig) * 100) : 0;
+        return {
+          code: tier.code || tier.label,
+          label: tier.label || tier.code,
+          hint: tier.hint || '',
+          originalPrice: orig,
+          finalPrice: fin,
+          discountBadge: offPct > 0 ? `${offPct}% OFF` : null,
+        };
+      });
+    }
+
+    if (product.sizeChartImg) {
+      resolvedSizeChartImg = product.sizeChartImg;
+    }
+
+    if (product.instructions && String(product.instructions).trim()) {
+      resolvedCareLines = String(product.instructions)
+        .split(/\r?\n/)
+        .map((line) => line.replace(/^[•\-*]\s*/, '').trim())
+        .filter(Boolean);
+    }
+
+    if (hasCustomSizePricing || isSiliconProduct) {
       activeSiliconSize =
-        SILICON_SIZE_OPTIONS.find((s) => s.code === selectedSize) || SILICON_SIZE_OPTIONS[0];
-      displayPrice = activeSiliconSize.finalPrice.toFixed(2);
-      originalPrice = activeSiliconSize.originalPrice;
+        resolvedSizeTiers.find((s) => s.code === selectedSize) || resolvedSizeTiers[0];
+      displayPrice = Number(activeSiliconSize.finalPrice).toFixed(2);
+      originalPrice =
+        activeSiliconSize.originalPrice > activeSiliconSize.finalPrice
+          ? activeSiliconSize.originalPrice
+          : null;
       discountBadge = activeSiliconSize.discountBadge;
     } else {
       const discountPercent = product.Discount
@@ -446,7 +500,7 @@ const ProductDetail = () => {
 
   // Build clean variant label stored on cart item & orderItem.variant
   const getSelectedVariantLabel = () => {
-    if (isSiliconProduct) {
+    if (hasCustomSizePricing || isSiliconProduct) {
       return `Size: ${activeSiliconSize.label}`;
     }
     if (stitchingType === 'Unstitched') {
@@ -461,7 +515,7 @@ const ProductDetail = () => {
 
   const handleAddToCart = () => {
     if (!product || isOutOfStock || !requireLogin('add products to your cart')) return false;
-    if (!isSiliconProduct && stitchingType !== 'Unstitched' && !selectedSize) {
+    if (!hasCustomSizePricing && !isSiliconProduct && stitchingType !== 'Unstitched' && !selectedSize) {
       toast.error('Please select a dress size first.');
       return false;
     }
@@ -578,23 +632,23 @@ const ProductDetail = () => {
     completeLookItems.reduce((sum, item) => sum + computeFinalUnitPrice(item), 0);
 
   return (
-    <div className="min-h-screen bg-white text-gray-900 font-sans antialiased flex flex-col">
+    <div className="min-h-screen w-full overflow-x-clip bg-white text-gray-900 font-sans antialiased flex flex-col">
       <Navbar />
 
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-10 py-8">
+      <main className="flex-1 w-full px-4 sm:px-6 lg:px-10 py-5 sm:py-8">
         {/* Back Button */}
         <button
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-black mb-8 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-black mb-5 sm:mb-8 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Products
         </button>
 
         {/* Product Details Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12 items-start">
           {/* Left Column: Product Image Showcase */}
           <div className="space-y-4">
-            <div className="relative aspect-square bg-gray-50 rounded-3xl overflow-hidden border border-gray-100 flex items-center justify-center p-6">
+            <div className="relative aspect-square bg-gray-50 rounded-2xl sm:rounded-3xl overflow-hidden border border-gray-100 flex items-center justify-center p-3 sm:p-6">
               {discountBadge && (
                 <span className="absolute top-4 left-4 bg-orange-500 text-white text-[11px] font-black px-3 py-1.5 rounded-full flex items-center gap-1 shadow-md shadow-orange-500/20 z-10">
                   <Tag className="w-3 h-3" />
@@ -657,7 +711,7 @@ const ProductDetail = () => {
                 </span>
               )}
 
-              <h1 className="text-3xl font-black text-gray-900 mt-1">
+              <h1 className="text-xl sm:text-3xl font-black text-gray-900 mt-1 break-words">
                 {product.title || product.name}
               </h1>
 
@@ -675,9 +729,9 @@ const ProductDetail = () => {
 
             {/* Price Tag */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <span className="text-3xl font-black text-gray-900">Rs. {displayPrice}</span>
+              <span className="text-2xl sm:text-3xl font-black text-gray-900">Rs. {displayPrice}</span>
               {originalPrice && (
-                <span className="text-lg font-bold text-gray-400 line-through">
+                <span className="text-base sm:text-lg font-bold text-gray-400 line-through">
                   Rs. {originalPrice}
                 </span>
               )}
@@ -695,18 +749,18 @@ const ProductDetail = () => {
             </div>
 
             {/* Product Description */}
-            <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">
+            <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line break-words">
               {product.description || 'No detailed description available for this product.'}
             </p>
 
             <hr className="border-gray-100" />
 
-            {isSiliconProduct ? (
-              /* SILICON BREAST FORM SIZE & DYNAMIC PRICING SELECTOR */
+            {hasCustomSizePricing || isSiliconProduct ? (
+              /* SIZE-WISE DYNAMIC PRICING SELECTOR */
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-extrabold uppercase tracking-wider text-gray-700">
-                    Select Size (Small / Medium / Large)
+                    Select Size ({resolvedSizeTiers.map((s) => s.label).join(' / ')})
                   </label>
                   <button
                     type="button"
@@ -719,7 +773,7 @@ const ProductDetail = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {SILICON_SIZE_OPTIONS.map((sz) => {
+                  {resolvedSizeTiers.map((sz) => {
                     const isSelected = activeSiliconSize.code === sz.code;
                     return (
                       <button
@@ -747,10 +801,15 @@ const ProductDetail = () => {
                             isSelected ? 'text-white/90' : 'text-gray-500'
                           }`}
                         >
-                          {sz.hint} •{' '}
-                          <span className="line-through opacity-80">
-                            Rs. {sz.originalPrice.toLocaleString()}
-                          </span>
+                          {sz.hint}
+                          {sz.originalPrice > sz.finalPrice && (
+                            <>
+                              {' • '}
+                              <span className="line-through opacity-80">
+                                Rs. {sz.originalPrice.toLocaleString()}
+                              </span>
+                            </>
+                          )}
                         </span>
                       </button>
                     );
@@ -761,7 +820,7 @@ const ProductDetail = () => {
               <>
                 {/* STITCHING OPTION SELECTOR */}
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="text-xs font-extrabold uppercase tracking-wider text-gray-700 flex items-center gap-1.5">
                       <Scissors className="w-3.5 h-3.5 text-orange-500" />
                       Stitching Option
@@ -1072,8 +1131,8 @@ const ProductDetail = () => {
           </div>
         </div>
 
-        {/* SILICON FORM SIZE CHART & CARE INSTRUCTIONS */}
-        {isSiliconProduct && (
+        {/* SIZE CHART & CARE INSTRUCTIONS */}
+        {(hasCustomSizePricing || isSiliconProduct || product.sizeChartImg || product.instructions) && (
           <section className="mt-14 pt-10 border-t border-gray-100">
             <div className="rounded-3xl border border-orange-200/70 bg-gradient-to-br from-orange-50/60 via-white to-orange-50/30 p-5 sm:p-8 shadow-sm">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -1089,51 +1148,67 @@ const ProductDetail = () => {
                     Match your current bra cup size with the measurement chart to pick the ideal fit. Our post-mastectomy silicone forms balance natural weight and contour comfortably inside pocket or mastectomy bras.
                   </p>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {SILICON_SIZE_OPTIONS.map((sz) => (
-                      <button
-                        key={sz.code}
-                        type="button"
-                        onClick={() => setSelectedSize(sz.code)}
-                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                          activeSiliconSize.code === sz.code
-                            ? 'border-orange-500 bg-orange-500 text-white shadow-sm'
-                            : 'border-gray-200 bg-white hover:border-orange-400 text-gray-800'
-                        }`}
-                      >
-                        <p className="text-xs font-extrabold">{sz.label}</p>
-                        <p className={`text-[10px] mt-0.5 ${activeSiliconSize.code === sz.code ? 'text-white/90' : 'text-gray-500'}`}>
-                          {sz.hint}
-                        </p>
-                        <p className={`text-xs font-bold mt-1 ${activeSiliconSize.code === sz.code ? 'text-white' : 'text-orange-600'}`}>
-                          Rs. {sz.finalPrice.toLocaleString()}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
+                  {(hasCustomSizePricing || isSiliconProduct) && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {resolvedSizeTiers.map((sz) => (
+                        <button
+                          key={sz.code}
+                          type="button"
+                          onClick={() => setSelectedSize(sz.code)}
+                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                            activeSiliconSize.code === sz.code
+                              ? 'border-orange-500 bg-orange-500 text-white shadow-sm'
+                              : 'border-gray-200 bg-white hover:border-orange-400 text-gray-800'
+                          }`}
+                        >
+                          <p className="text-xs font-extrabold">{sz.label}</p>
+                          <p className={`text-[10px] mt-0.5 ${activeSiliconSize.code === sz.code ? 'text-white/90' : 'text-gray-500'}`}>
+                            {sz.hint}
+                          </p>
+                          <p className={`text-xs font-bold mt-1 ${activeSiliconSize.code === sz.code ? 'text-white' : 'text-orange-600'}`}>
+                            Rs. {sz.finalPrice.toLocaleString()}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="rounded-2xl bg-white border border-gray-200 p-4 space-y-2 text-xs text-gray-700">
                     <p className="font-extrabold text-gray-900 uppercase tracking-wider text-[11px]">
                       Care &amp; Wearing Instructions:
                     </p>
                     <ul className="space-y-1.5 text-xs leading-relaxed">
-                      <li>• <strong>Daily Cleaning:</strong> Wash gently with mild lukewarm soapy water and pat dry with a soft towel.</li>
-                      <li>• <strong>Compatible Fit:</strong> Designed for mastectomy pocket bras and supportive everyday bras.</li>
-                      <li>• <strong>Safe Storage:</strong> Store inside the provided cradle box when not in use to keep its natural contour intact.</li>
-                      <li>• <strong>Precaution:</strong> Keep away from sharp objects, pins, and direct heat.</li>
+                      {resolvedCareLines.map((line, idx) => {
+                        const colonIdx = line.indexOf(':');
+                        return (
+                          <li key={idx}>
+                            •{' '}
+                            {colonIdx > 0 && colonIdx < 28 ? (
+                              <>
+                                <strong>{line.slice(0, colonIdx + 1)}</strong>
+                                {line.slice(colonIdx + 1)}
+                              </>
+                            ) : (
+                              line
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 </div>
 
-                <div className="lg:col-span-6">
-                  <div className="rounded-2xl overflow-hidden border border-gray-200 bg-white shadow-md">
-                    <img
-                      src="/products/silicon-size-chart.webp"
-                      alt="Silicone Breast Form Size Chart and Measurement Guide"
-                      className="w-full h-auto object-contain"
-                    />
+                {(product.sizeChartImg || isSiliconProduct) && (
+                  <div className="lg:col-span-6">
+                    <div className="rounded-2xl overflow-hidden border border-gray-200 bg-white shadow-md">
+                      <img
+                        src={resolvedSizeChartImg}
+                        alt="Size Chart and Measurement Guide"
+                        className="w-full h-auto object-contain"
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
           </section>
@@ -1160,7 +1235,7 @@ const ProductDetail = () => {
                 <button
                   type="button"
                   onClick={handleAddCompleteLookBundle}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-black hover:bg-orange-600 text-white text-xs font-extrabold uppercase tracking-wider shadow-md transition-all cursor-pointer shrink-0"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-black hover:bg-orange-600 text-white text-xs font-extrabold uppercase tracking-wider shadow-md transition-all cursor-pointer shrink-0"
                 >
                   <ShoppingBag className="w-4 h-4" />
                   Add Complete Look (Rs. {Math.round(completeLookTotal).toLocaleString()})
@@ -1231,7 +1306,7 @@ const ProductDetail = () => {
                   <Sparkles className="w-4 h-4" />
                   Similar Collection
                 </div>
-                <h2 className="text-2xl font-black text-gray-900 dark:text-[#f5f0e8]">
+                <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-[#f5f0e8]">
                   You May Also Like
                 </h2>
               </div>
@@ -1263,7 +1338,7 @@ const ProductDetail = () => {
                   <History className="w-4 h-4 text-orange-500" />
                   Your Browsing History
                 </div>
-                <h2 className="text-2xl font-black text-gray-900 dark:text-[#f5f0e8]">
+                <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-[#f5f0e8]">
                   Recently Viewed
                 </h2>
               </div>
@@ -1272,9 +1347,9 @@ const ProductDetail = () => {
               </span>
             </div>
 
-            <div className="flex overflow-x-auto gap-4 pb-4 no-scrollbar scroll-smooth">
+            <div className="flex overflow-x-auto gap-3 sm:gap-4 pb-4 no-scrollbar scroll-smooth">
               {recentlyViewed.map((item) => (
-                <div key={item.id || item._id} className="w-52 shrink-0">
+                <div key={item.id || item._id} className="w-[168px] sm:w-52 shrink-0">
                   <ProductCard product={item} />
                 </div>
               ))}
@@ -1293,7 +1368,7 @@ const ProductDetail = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl rounded-3xl bg-white border border-gray-200 p-6 sm:p-7 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-2xl rounded-3xl bg-white border border-gray-200 p-4 sm:p-7 shadow-2xl space-y-5 max-h-[90dvh] overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-gray-100">
               <div>
@@ -1321,15 +1396,17 @@ const ProductDetail = () => {
               </button>
             </div>
 
-            {isSiliconProduct ? (
+            {hasCustomSizePricing || isSiliconProduct ? (
               <>
-                <div className="rounded-2xl overflow-hidden border border-gray-200 bg-white">
-                  <img
-                    src="/products/silicon-size-chart.webp"
-                    alt="Silicone Breast Form Measurement Chart"
-                    className="w-full h-auto object-contain"
-                  />
-                </div>
+                {(product.sizeChartImg || isSiliconProduct) && (
+                  <div className="rounded-2xl overflow-hidden border border-gray-200 bg-white">
+                    <img
+                      src={resolvedSizeChartImg}
+                      alt="Size Chart Measurement Guide"
+                      className="w-full h-auto object-contain"
+                    />
+                  </div>
+                )}
 
                 <div className="overflow-x-auto rounded-2xl border border-gray-200">
                   <table className="w-full text-xs text-left">

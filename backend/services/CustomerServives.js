@@ -24,9 +24,23 @@ export const createCustomerService = async (name, email, password) => {
   }
 };
 
-export const createProductService = async (name, price, title, description, CategoryId, productImg, Discount, isTrending = false, images = [], stock = 100) => {
+export const createProductService = async (
+  name,
+  price,
+  title,
+  description,
+  CategoryId,
+  productImg,
+  Discount,
+  isTrending = false,
+  images = [],
+  stock = 100,
+  extraFields = {}
+) => {
   try {
     const parsedStock = Number.isFinite(Number(stock)) ? Math.max(0, Math.floor(Number(stock))) : 100;
+    const { sizePricing = null, sizeChartImg = null, instructions = null } = extraFields || {};
+    const normalizedSizePricing = Array.isArray(sizePricing) && sizePricing.length > 0 ? sizePricing : null;
     const product = await prisma.products.create({
       data: {
         name,
@@ -39,6 +53,9 @@ export const createProductService = async (name, price, title, description, Cate
         Discount,
         stock: parsedStock,
         isTrending: Boolean(isTrending),
+        sizePricing: normalizedSizePricing,
+        sizeChartImg: sizeChartImg ? String(sizeChartImg).trim() : null,
+        instructions: instructions ? String(instructions).trim() : null,
       }
     });
 
@@ -240,14 +257,24 @@ export const createOrderService = async (
       const discount = Number(product.Discount) || 0;
       let unitPrice = discount > 0 ? product.price * (1 - discount / 100) : product.price;
 
-      const isSilicon =
-        (product.category?.name || '').toLowerCase().includes('silicon') ||
-        (product.title || '').toLowerCase().includes('silicone breast form');
-      if (isSilicon) {
-        const variantStr = String(item.variant || item.size || '').toLowerCase();
-        if (variantStr.includes('large')) unitPrice = 15000;
-        else if (variantStr.includes('medium')) unitPrice = 12000;
-        else if (variantStr.includes('small')) unitPrice = 10000;
+      const variantStr = String(item.variant || item.size || '').toLowerCase();
+      if (Array.isArray(product.sizePricing) && product.sizePricing.length > 0) {
+        const matchedTier = product.sizePricing.find((tier) => {
+          const code = String(tier?.code || tier?.label || '').toLowerCase().trim();
+          return code && variantStr.includes(code);
+        });
+        if (matchedTier && Number(matchedTier.finalPrice) > 0) {
+          unitPrice = Number(matchedTier.finalPrice);
+        }
+      } else {
+        const isSilicon =
+          (product.category?.name || '').toLowerCase().includes('silicon') ||
+          (product.title || '').toLowerCase().includes('silicone breast form');
+        if (isSilicon) {
+          if (variantStr.includes('large')) unitPrice = 15000;
+          else if (variantStr.includes('medium')) unitPrice = 12000;
+          else if (variantStr.includes('small')) unitPrice = 10000;
+        }
       }
       const qty = Number(item.quantity) || 1;
       rawSubtotal += unitPrice * qty;
@@ -936,6 +963,16 @@ export const updateProductService = async (id, data) => {
       updatePayload.stock = Math.max(0, Math.floor(Number(data.stock) || 0));
     }
     if (data.isTrending !== undefined) updatePayload.isTrending = Boolean(data.isTrending);
+    if (data.sizePricing !== undefined) {
+      updatePayload.sizePricing =
+        Array.isArray(data.sizePricing) && data.sizePricing.length > 0 ? data.sizePricing : null;
+    }
+    if (data.sizeChartImg !== undefined) {
+      updatePayload.sizeChartImg = data.sizeChartImg ? String(data.sizeChartImg).trim() : null;
+    }
+    if (data.instructions !== undefined) {
+      updatePayload.instructions = data.instructions ? String(data.instructions).trim() : null;
+    }
 
     const updated = await prisma.products.update({
       where: { id },

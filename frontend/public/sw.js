@@ -1,8 +1,8 @@
-const CACHE_NAME = 'shaahm-collections-v1';
+const CACHE_NAME = 'shaahm-collections-v2';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
-  '/logo.jpg',
+  '/logo.webp',
 ];
 
 self.addEventListener('install', (event) => {
@@ -35,6 +35,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/src/') || url.pathname.startsWith('/@')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
@@ -47,7 +48,7 @@ self.addEventListener('fetch', (event) => {
 
   if (
     url.pathname.startsWith('/assets/') ||
-    url.pathname.match(/\.(js|css|png|jpg|jpeg|webp|svg|woff2?)$/i) ||
+    url.pathname.match(/\.(png|jpg|jpeg|webp|svg|woff2?)$/i) ||
     url.pathname === '/manifest.json'
   ) {
     event.respondWith(

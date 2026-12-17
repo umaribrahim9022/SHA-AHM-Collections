@@ -8,6 +8,58 @@ import { trackAddToCart } from '../utils/analytics';
 
 
 
+const resolveCardPricing = (product) => {
+  if (Array.isArray(product?.sizePricing) && product.sizePricing.length > 0) {
+    const validTiers = product.sizePricing.filter(
+      (t) => Number(t?.finalPrice) > 0 || Number(t?.originalPrice) > 0
+    );
+    const picked =
+      validTiers.length > 0
+        ? validTiers.reduce((minTier, curr) => {
+            const currPrice = Number(curr.finalPrice) || Number(curr.originalPrice) || 0;
+            const minPrice = Number(minTier.finalPrice) || Number(minTier.originalPrice) || 0;
+            return currPrice > 0 && currPrice < minPrice ? curr : minTier;
+          }, validTiers[0])
+        : product.sizePricing[0];
+
+    const finalPrice = Math.round(Number(picked?.finalPrice) || Number(picked?.originalPrice) || 0);
+    const orig = Math.round(Number(picked?.originalPrice) || 0);
+    const strikePrice = orig > finalPrice ? orig : null;
+    const offPct = strikePrice ? Math.round(((strikePrice - finalPrice) / strikePrice) * 100) : 0;
+    return {
+      finalPrice,
+      strikePrice,
+      badge: product.badge || (offPct > 0 ? `${offPct}% OFF` : null),
+      hasSizeTiers: true,
+    };
+  }
+
+  const basePrice = Number(product?.price) || 0;
+  const discountPct = Number(product?.Discount) || 0;
+  let finalPrice;
+  let strikePrice;
+
+  if (product?.finalPrice != null && Number(product.finalPrice) > 0) {
+    finalPrice = Math.round(Number(product.finalPrice));
+    const rawOld = Number(product?.oldPrice || product?.price) || 0;
+    strikePrice = rawOld > finalPrice ? Math.round(rawOld) : null;
+  } else if (discountPct > 0 && basePrice > 0) {
+    finalPrice = Math.round(basePrice * (1 - discountPct / 100));
+    strikePrice = Math.round(basePrice);
+  } else {
+    finalPrice = Math.round(basePrice);
+    const rawOld = Number(product?.oldPrice) || 0;
+    strikePrice = rawOld > finalPrice ? Math.round(rawOld) : null;
+  }
+
+  return {
+    finalPrice,
+    strikePrice,
+    badge: product?.badge || (discountPct > 0 ? `${Math.round(discountPct)}% OFF` : null),
+    hasSizeTiers: false,
+  };
+};
+
 const ProductCard = ({ product, cardStyle = 'standard' }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -17,6 +69,7 @@ const ProductCard = ({ product, cardStyle = 'standard' }) => {
   const stockCount = typeof product.stock === 'number' ? product.stock : Number(product.stock ?? 100);
   const isOutOfStock = stockCount <= 0;
   const isLowStock = !isOutOfStock && stockCount <= 3;
+  const pricing = resolveCardPricing(product);
 
   const handleCartAdd = (e) => {
     e.stopPropagation();
@@ -33,7 +86,7 @@ const ProductCard = ({ product, cardStyle = 'standard' }) => {
       addToCart({
         id: product.id,
         title: product.title,
-        price: product.finalPrice || product.price,
+        price: pricing.finalPrice,
         productImg: product.productImg,
       })
     );
@@ -56,7 +109,7 @@ const ProductCard = ({ product, cardStyle = 'standard' }) => {
   };
 
   return (
-    <div className="group relative bg-white border border-gray-100 rounded-2xl p-3 hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+    <div className="group relative bg-white border border-gray-100 rounded-xl sm:rounded-2xl p-2.5 sm:p-3 hover:shadow-xl transition-all duration-300 flex flex-col justify-between min-w-0 overflow-hidden">
       <div
         role="button"
         tabIndex={0}
@@ -78,11 +131,11 @@ const ProductCard = ({ product, cardStyle = 'standard' }) => {
               </span>
             ) : (
               <>
-                {product.badge && (
+                {pricing.badge && (
                   <span className={`px-2 py-0.5 text-[9px] font-extrabold uppercase rounded-md text-white ${
-                    product.badge.includes('%') ? 'bg-orange-500' : 'bg-black'
+                    pricing.badge.includes('%') ? 'bg-orange-500' : 'bg-black'
                   }`}>
-                    {product.badge}
+                    {pricing.badge}
                   </span>
                 )}
                 {isLowStock && (
@@ -128,28 +181,28 @@ const ProductCard = ({ product, cardStyle = 'standard' }) => {
               type="button"
               onClick={handleCartAdd}
               aria-label={`Add ${product.title || 'product'} to cart`}
-              className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-black text-white flex items-center justify-center shadow-lg hover:bg-orange-500 transition-colors cursor-pointer"
+              className="absolute bottom-2 right-2 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-black text-white flex items-center justify-center shadow-lg hover:bg-orange-500 transition-colors cursor-pointer"
             >
-              <ShoppingBag className="w-4 h-4" />
+              <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>
           )}
         </div>
 
         {/* Info Area */}
-        <h3 className="text-xs font-bold text-gray-900 truncate mb-1">{product.title}</h3>
+        <h3 className="text-[11px] sm:text-xs font-bold text-gray-900 truncate mb-1">{product.title}</h3>
         
         {cardStyle === 'detailed' && product.description && (
           <p className="text-[11px] text-gray-400 line-clamp-2 mb-2">{product.description}</p>
         )}
 
         {/* Pricing */}
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-sm font-black text-gray-900">
-            Rs. {product.finalPrice || product.price}
+        <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 mb-1.5 sm:mb-2">
+          <span className="text-xs sm:text-sm font-black text-gray-900">
+            {pricing.hasSizeTiers ? 'From ' : ''}Rs. {Number(pricing.finalPrice || 0).toLocaleString()}
           </span>
-          {(product.finalPrice || product.oldPrice) && (
-            <span className="text-xs text-gray-400 line-through">
-              Rs. {product.finalPrice ? product.price : product.oldPrice}
+          {pricing.strikePrice && (
+            <span className="text-[10px] sm:text-xs text-gray-400 line-through">
+              Rs. {Number(pricing.strikePrice || 0).toLocaleString()}
             </span>
           )}
         </div>

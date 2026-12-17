@@ -241,10 +241,10 @@ const BridalScrollShowcase = () => {
     <section
       ref={sectionRef}
       aria-label="Bridal craftsmanship scroll showcase"
-      className="relative w-full h-[340vh] bg-[#f7ece4]"
+      className="relative w-full h-[260vh] sm:h-[340vh] overflow-x-clip bg-[#f7ece4]"
     >
       {/* Sticky Full-Viewport Studio Stage */}
-      <div className="sticky top-0 h-screen w-full overflow-hidden bg-gradient-to-b from-[#f7ece4] via-[#f1ddd2] to-[#f7ece4] flex items-center justify-center">
+      <div className="sticky top-0 h-[100dvh] sm:h-screen w-full overflow-hidden bg-gradient-to-b from-[#f7ece4] via-[#f1ddd2] to-[#f7ece4] flex items-center justify-center">
         {/* Seamless top blend from Hero */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-28 z-20 bg-gradient-to-b from-[#f7ece4] to-transparent" />
         {/* Seamless bottom blend into next sections */}
@@ -267,12 +267,12 @@ const BridalScrollShowcase = () => {
 
         {/* Unified 3-Layer Bridal Assembly Stage (Pure Transparent PNGs + 3D Runway Rotation) */}
         <div
-          className="relative z-20 w-[300px] sm:w-[410px] md:w-[480px] h-[440px] sm:h-[570px] md:h-[650px] flex items-center justify-center pointer-events-none select-none"
+          className="relative z-20 w-[260px] max-w-[85vw] sm:w-[410px] md:w-[480px] h-[380px] max-h-[60dvh] sm:max-h-none sm:h-[570px] md:h-[650px] flex items-center justify-center pointer-events-none select-none"
           style={{ perspective: '1200px' }}
         >
           {/* Subtle 3D Rotating Golden Podium Halo Ring */}
           <div
-            className="pointer-events-none absolute bottom-10 w-[260px] sm:w-[360px] h-[260px] sm:h-[360px] rounded-full border border-dashed border-[#c98838]/30 dark:border-[#e0a458]/25"
+            className="pointer-events-none absolute bottom-10 w-[210px] sm:w-[360px] h-[210px] sm:h-[360px] rounded-full border border-dashed border-[#c98838]/30 dark:border-[#e0a458]/25"
             style={{
               opacity: choliIn * 0.85,
               transform: `rotateX(75deg) rotateZ(${ringSpinDeg.toFixed(1)}deg)`,
@@ -377,7 +377,7 @@ const BridalScrollShowcase = () => {
         </div>
 
         {/* Bottom-Left Layer Story Overlay */}
-        <div className="absolute bottom-10 left-6 sm:left-12 z-30 max-w-md pointer-events-none">
+        <div className="absolute bottom-16 sm:bottom-10 left-4 right-4 sm:right-auto sm:left-12 z-30 max-w-full sm:max-w-md pointer-events-none">
           <div
             className={`transition-all duration-500 ${
               activeLayer ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
@@ -389,7 +389,7 @@ const BridalScrollShowcase = () => {
                   {activeLayer.eyebrow}
                 </p>
                 <h2
-                  className="text-3xl sm:text-5xl font-normal text-gray-900 dark:text-[#f7f1eb] leading-tight"
+                  className="text-2xl sm:text-5xl font-normal text-gray-900 dark:text-[#f7f1eb] leading-tight"
                   style={{ fontFamily: "'Playfair Display', serif" }}
                 >
                   {activeLayer.title}
@@ -403,7 +403,7 @@ const BridalScrollShowcase = () => {
         </div>
 
         {/* Bottom-Right "SEE THE COLLECTION" CTA (cleared from Ask Sha Ahm button) */}
-        <div className="absolute bottom-24 sm:bottom-10 right-6 sm:right-48 z-30">
+        <div className="absolute bottom-4 left-4 sm:left-auto sm:bottom-10 sm:right-48 z-30">
           <a
             href="#categories"
             className="inline-flex items-center gap-2 text-[11px] sm:text-xs font-semibold tracking-[0.2em] uppercase text-[#c98838] dark:text-[#e0a458] hover:text-gray-900 dark:hover:text-[#f7f1eb] transition-colors"

@@ -215,7 +215,7 @@ const ShopByOccasionLookbook = ({ products = [], categories = [] }) => {
     : `/occasion/${activeOccasion.id}`;
 
   return (
-    <section id="lookbook" className="py-14 w-full px-4 sm:px-6 lg:px-10 bg-[#FAF9F6] border-y border-gray-200/70">
+    <section id="lookbook" className="py-10 sm:py-14 w-full px-4 sm:px-6 lg:px-10 bg-[#FAF9F6] border-y border-gray-200/70 overflow-x-clip">
       {/* Section Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8">
         <div>
@@ -260,7 +260,7 @@ const ShopByOccasionLookbook = ({ products = [], categories = [] }) => {
       {/* Main Split Lookbook: Left Dedicated Visual Banner + Right "Shop the Look" Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Dedicated Visual Editorial Banner */}
-        <div className="lg:col-span-5 relative rounded-3xl overflow-hidden min-h-[420px] flex flex-col justify-between p-6 sm:p-8 text-white shadow-xl group">
+        <div className="lg:col-span-5 relative rounded-3xl overflow-hidden min-h-[340px] sm:min-h-[420px] flex flex-col justify-between p-4 sm:p-8 text-white shadow-xl group">
           <img
             src={bannerImage}
             alt={activeOccasion.name}
@@ -269,7 +269,7 @@ const ShopByOccasionLookbook = ({ products = [], categories = [] }) => {
           <div className={`absolute inset-0 bg-gradient-to-t ${activeOccasion.accentGradient}`} />
 
           {/* Top Pill */}
-          <div className="relative z-10 flex items-center justify-between gap-2">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest border backdrop-blur-xs ${activeOccasion.pillBg}`}
             >
@@ -322,7 +322,7 @@ const ShopByOccasionLookbook = ({ products = [], categories = [] }) => {
 
         {/* Right: "Shop the Look" Cards Grid */}
         <div className="lg:col-span-7 flex flex-col justify-between space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-gray-400">
                 Shop The Look • {activeOccasion.name}
@@ -349,7 +349,7 @@ const ShopByOccasionLookbook = ({ products = [], categories = [] }) => {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 flex-1">
               {spotlightLooks.map((prod, idx) => {
                 const pid = prod.id || prod._id;
                 const finalPrice = getFinalPrice(prod);
@@ -403,16 +403,16 @@ const ShopByOccasionLookbook = ({ products = [], categories = [] }) => {
                     </div>
 
                     {/* Card Details */}
-                    <div className="p-3.5 space-y-1.5">
+                    <div className="p-2.5 sm:p-3.5 space-y-1.5">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-orange-600 block">
                         {prod.category?.name || activeOccasion.shortLabel}
                       </span>
-                      <h4 className="text-xs font-bold text-gray-900 line-clamp-1 group-hover:text-orange-600 transition-colors">
+                      <h4 className="text-[11px] sm:text-xs font-bold text-gray-900 line-clamp-1 group-hover:text-orange-600 transition-colors">
                         {prod.title || prod.name}
                       </h4>
-                      <div className="flex items-center justify-between pt-0.5">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-sm font-black text-gray-900">
+                      <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5">
+                        <div className="flex flex-wrap items-baseline gap-1 sm:gap-1.5">
+                          <span className="text-xs sm:text-sm font-black text-gray-900">
                             Rs. {finalPrice.toLocaleString()}
                           </span>
                           {hasDiscount && (

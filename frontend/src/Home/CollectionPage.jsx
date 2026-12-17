@@ -119,20 +119,20 @@ const CollectionPage = ({ type = 'discounts' }) => {
   };
 
   return (
-    <div className="min-h-screen bg-white text-gray-900 font-sans antialiased flex flex-col justify-between">
+    <div className="min-h-screen w-full overflow-x-clip bg-white text-gray-900 font-sans antialiased flex flex-col justify-between">
       <Navbar />
 
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-10 py-8">
+      <main className="flex-1 w-full px-4 sm:px-6 lg:px-10 py-6 sm:py-8">
         <button
           onClick={() => navigate('/')}
-          className="inline-flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-black mb-6 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-black mb-5 sm:mb-6 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Home
         </button>
 
         <div className="mb-6 border-b border-gray-100 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <h1 className="text-3xl font-black text-gray-900">{config.title}</h1>
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 break-words">{config.title}</h1>
             <p className="text-xs text-gray-400 mt-1">{config.subtitle}</p>
           </div>
           {!isLoading && !error && (
@@ -165,7 +165,7 @@ const CollectionPage = ({ type = 'discounts' }) => {
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-gray-500 shrink-0">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-orange-500" />
                 <span>Price:</span>
@@ -176,7 +176,7 @@ const CollectionPage = ({ type = 'discounts' }) => {
                 value={minPrice}
                 onChange={(e) => setMinPrice(e.target.value)}
                 placeholder="Min Rs."
-                className="w-28 bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-orange-500"
+                className="flex-1 min-w-0 sm:w-28 sm:flex-none bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-orange-500"
               />
               <span className="text-gray-400 text-xs">–</span>
               <input
@@ -185,11 +185,11 @@ const CollectionPage = ({ type = 'discounts' }) => {
                 value={maxPrice}
                 onChange={(e) => setMaxPrice(e.target.value)}
                 placeholder="Max Rs."
-                className="w-28 bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-orange-500"
+                className="flex-1 min-w-0 sm:w-28 sm:flex-none bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-orange-500"
               />
             </div>
 
-            <div className="flex items-center justify-between md:justify-end gap-3">
+            <div className="flex flex-wrap items-center justify-between md:justify-end gap-2 sm:gap-3">
               <SortDropdown
                 value={sortOrder}
                 onChange={setSortOrder}

@@ -173,7 +173,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 overflow-x-clip">
       {/* Editorial Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
         <div>
@@ -185,7 +185,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
               {categories.length}
             </span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#1c1817] tracking-tight">
+          <h2 className="text-2xl sm:text-4xl font-serif font-bold text-[#1c1817] tracking-tight">
             Shop by Categories
           </h2>
         </div>
@@ -328,7 +328,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
             return (
               <div
                 key={catId}
-                className="relative h-[340px] w-full overflow-hidden rounded-3xl border border-[#a67c52] shadow-xl transition-all duration-500"
+                className="relative h-[300px] sm:h-[340px] w-full overflow-hidden rounded-3xl border border-[#a67c52] shadow-xl transition-all duration-500"
               >
                 {renderPanelBackground(cat, idx, true)}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#1c1817]/95 via-[#1c1817]/40 to-[#1c1817]/20" />
@@ -345,13 +345,13 @@ const CategoryGrid = ({ initialCategories = [] }) => {
                   </div>
 
                   <div>
-                    <h3 className="text-2xl font-serif font-bold text-white mb-1.5">
+                    <h3 className="text-xl sm:text-2xl font-serif font-bold text-white mb-1.5">
                       {getCategoryName(cat)}
                     </h3>
                     <p className="text-xs text-white/80 line-clamp-2 mb-4">
                       {getCategoryDescription(cat)}
                     </p>
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -391,11 +391,11 @@ const CategoryGrid = ({ initialCategories = [] }) => {
               {renderPanelBackground(cat, idx, false)}
               <div className="absolute inset-0 bg-[#1c1817]/75 group-hover:bg-[#1c1817]/60 transition-colors" />
 
-              <div className="relative z-10 flex items-center gap-3.5">
-                <span className="text-xs font-bold tracking-widest text-[#c99a4e]">
+              <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                <span className="text-xs font-bold tracking-widest text-[#c99a4e] shrink-0">
                   {numStr}
                 </span>
-                <span className="font-serif text-base font-semibold text-white">
+                <span className="font-serif text-sm sm:text-base font-semibold text-white truncate">
                   {getCategoryName(cat)}
                 </span>
               </div>
@@ -410,7 +410,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
       {quickViewCategory && (
         <div
           ref={quickViewRef}
-          className="mt-8 rounded-3xl border border-[#e5d2c5] bg-[#fffdfb] p-5 sm:p-7 shadow-lg transition-all duration-300"
+          className="mt-6 sm:mt-8 rounded-3xl border border-[#e5d2c5] bg-[#fffdfb] p-4 sm:p-7 shadow-lg transition-all duration-300"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
@@ -455,11 +455,11 @@ const CategoryGrid = ({ initialCategories = [] }) => {
               No products currently listed in {getCategoryName(quickViewCategory)}.
             </div>
           ) : (
-            <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory">
+            <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 snap-x snap-mandatory no-scrollbar">
               {quickViewProducts.map((product) => (
                 <div
                   key={product.id || product._id}
-                  className="min-w-[240px] max-w-[260px] flex-shrink-0 snap-start"
+                  className="w-[168px] sm:min-w-[240px] sm:max-w-[260px] shrink-0 snap-start"
                 >
                   <ProductCard product={product} />
                 </div>

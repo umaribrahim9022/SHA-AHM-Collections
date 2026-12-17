@@ -85,12 +85,12 @@ export const sortProductList = (items, sortOrder, getEffectivePrice, searchQuery
 export const getGridColsClass = (cols) => {
   switch (cols) {
     case 2:
-      return 'grid-cols-1 sm:grid-cols-2 gap-6';
+      return 'grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6';
     case 6:
-      return 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4';
+      return 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4';
     case 4:
     default:
-      return 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6';
+      return 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6';
   }
 };
 

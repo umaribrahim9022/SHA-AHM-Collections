@@ -28,6 +28,27 @@ const escapeHtmlAttr = (val) =>
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 
+const invalidateProductCaches = async (productId = null, categoryIds = []) => {
+  fastCacheInvalidate();
+  const keys = [
+    "products:all",
+    "products:trending",
+    "products:top-discounted",
+    "products:new-arrivals",
+    "storefront:home",
+  ];
+  if (productId) keys.push(`product:${productId}`);
+  const uniqueCatIds = [...new Set(categoryIds.filter(Boolean))];
+  for (const catId of uniqueCatIds) {
+    keys.push(`products:category:${catId}`, `category:products:${catId}`);
+  }
+  try {
+    if (keys.length > 0) await redis.del(...keys);
+  } catch (err) {
+    console.warn("Redis cache clear warning:", err.message);
+  }
+};
+
 export const uploadImage = async (req, res) => {
   try {
     if (req.role !== "Admin") {
@@ -82,7 +103,21 @@ export const createProduct = async (req, res) => {
       return res.status(403).json({ success: false, message: "Access denied. Admins only." });
     }
 
-    const { name, price, title, description, CategoryId, productImg, images, Discount, isTrending, stock } = req.body;
+    const {
+      name,
+      price,
+      title,
+      description,
+      CategoryId,
+      productImg,
+      images,
+      Discount,
+      isTrending,
+      stock,
+      sizePricing,
+      sizeChartImg,
+      instructions,
+    } = req.body;
     const imageList =
       Array.isArray(images) && images.length > 0
         ? images.map((u) => String(u).trim()).filter(Boolean)
@@ -113,14 +148,9 @@ export const createProduct = async (req, res) => {
       Discount,
       isTrending,
       imageList,
-      stock
+      stock,
+      { sizePricing, sizeChartImg, instructions }
     );
-
-    try {
-      await redis.del("products:all", "products:trending", "products:top-discounted");
-    } catch (cacheErr) {
-      console.warn("Redis cache clear error:", cacheErr.message);
-    }
 
     try {
       if (emailQueue && redis.status === "ready") {
@@ -139,7 +169,7 @@ export const createProduct = async (req, res) => {
       console.warn("Email queue add skipped:", queueErr.message);
     }
 
-    fastCacheInvalidate();
+    await invalidateProductCaches(product?.id, [CategoryId, product?.CategoryId]);
     return res.status(201).json({ message: "Product created successfully.", product });
   } catch (error) {
     console.error(error);
@@ -245,7 +275,7 @@ export const getProductById = async (req, res) => {
   try {
     const { id } = req.params;
     const cacheKey = `product:${id}`;
-    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
 
     const memCached = fastCacheGet(cacheKey);
     if (memCached) {
@@ -291,7 +321,7 @@ export const getProductById = async (req, res) => {
 export const getAllProducts = async (req, res) => {
   try {
     const cacheKey = "products:all";
-    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
 
     const memCached = fastCacheGet(cacheKey);
     if (memCached) {
@@ -334,7 +364,7 @@ export const getAllProducts = async (req, res) => {
 export const getStorefrontHome = async (req, res) => {
   try {
     const cacheKey = "storefront:home";
-    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
 
     const memCached = fastCacheGet(cacheKey);
     if (memCached) {
@@ -365,7 +395,7 @@ export const getStorefrontHome = async (req, res) => {
 export const getNewArrivals = async (req, res) => {
   try {
     const cacheKey = "products:new-arrivals";
-    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
 
     const memCached = fastCacheGet(cacheKey);
     if (memCached) {
@@ -408,7 +438,7 @@ export const getNewArrivals = async (req, res) => {
 export const getTrendingProducts = async (req, res) => {
   try {
     const cacheKey = "products:trending";
-    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
 
     const memCached = fastCacheGet(cacheKey);
     if (memCached) {
@@ -451,7 +481,7 @@ export const getTrendingProducts = async (req, res) => {
 export const getTopDiscountedProducts = async (req, res) => {
   try {
     const cacheKey = "products:top-discounted";
-    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
 
     const memCached = fastCacheGet(cacheKey);
     if (memCached) {
@@ -500,15 +530,11 @@ export const updateProduct = async (req, res) => {
     const { id } = req.params;
     const previousProduct = await prisma.products.findUnique({
       where: { id },
-      select: { stock: true },
+      select: { stock: true, CategoryId: true },
     });
 
     const updated = await updateProductService(id, req.body);
-    fastCacheInvalidate();
-
-    try {
-      await redis.del("products:all", "products:trending", "products:top-discounted", `product:${id}`);
-    } catch {}
+    await invalidateProductCaches(id, [previousProduct?.CategoryId, updated?.CategoryId]);
 
     let notifiedAlerts = [];
     const prevStock = Number(previousProduct?.stock ?? 0);
@@ -650,11 +676,7 @@ export const deleteProduct = async (req, res) => {
 
     const { id } = req.params;
     const deleted = await deleteProductService(id);
-    fastCacheInvalidate();
-
-    try {
-      await redis.del("products:all", "products:trending", "products:top-discounted", `product:${id}`);
-    } catch {}
+    await invalidateProductCaches(id, [deleted?.CategoryId]);
 
     return res.status(200).json({
       success: true,
@@ -675,11 +697,7 @@ export const toggleProductTrending = async (req, res) => {
 
     const { id } = req.params;
     const updated = await toggleProductTrendingService(id);
-    fastCacheInvalidate();
-
-    try {
-      await redis.del("products:all", "products:trending", `product:${id}`);
-    } catch {}
+    await invalidateProductCaches(id, [updated?.CategoryId]);
 
     return res.status(200).json({
       success: true,

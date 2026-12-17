@@ -10,18 +10,18 @@ const features = [
 
 const FeatureBar = () => {
   return (
-    <div className="border-y border-gray-100 bg-white py-8">
-      <div className="w-full px-4 sm:px-6 lg:px-10 grid grid-cols-2 md:grid-cols-4 gap-6">
+    <div className="border-y border-gray-100 bg-white py-6 sm:py-8">
+      <div className="w-full px-4 sm:px-6 lg:px-10 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
         {features.map((feat, i) => {
           const Icon = feat.icon;
           return (
-            <div key={i} className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-800 shrink-0">
-                <Icon className="w-5 h-5" />
+            <div key={i} className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-800 shrink-0">
+                <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div>
-                <h4 className="text-xs font-bold text-gray-900">{feat.title}</h4>
-                <p className="text-[11px] text-gray-400">{feat.desc}</p>
+              <div className="min-w-0">
+                <h4 className="text-[11px] sm:text-xs font-bold text-gray-900 leading-tight">{feat.title}</h4>
+                <p className="text-[10px] sm:text-[11px] text-gray-400 truncate">{feat.desc}</p>
               </div>
             </div>
           );

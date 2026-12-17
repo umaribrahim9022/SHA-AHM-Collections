@@ -372,12 +372,12 @@ const ChatBotModal = () => {
     wishlistItems.some((item) => item.id === productId);
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 font-sans">
+    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 max-w-[calc(100vw-2rem)] font-sans">
       {/* 1. FLOATING ACTION TRIGGER BUTTON */}
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="relative group bg-gray-900 hover:bg-orange-500 text-white p-4 rounded-full shadow-2xl transition-all duration-300 flex items-center gap-3 active:scale-95 border border-gray-800 cursor-pointer"
+          className="relative group bg-gray-900 hover:bg-orange-500 text-white p-3.5 sm:p-4 rounded-full shadow-2xl transition-all duration-300 flex items-center gap-3 active:scale-95 border border-gray-800 cursor-pointer"
         >
           <div className="relative">
             <Bot className="w-6 h-6 text-orange-400 group-hover:text-white transition-colors" />
@@ -394,19 +394,19 @@ const ChatBotModal = () => {
 
       {/* 2. CHAT MODAL CONTAINER */}
       {isOpen && (
-        <div className="w-[92vw] sm:w-[410px] h-[590px] bg-white border border-gray-200 rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300">
+        <div className="w-[calc(100vw-2rem)] max-w-[410px] h-[min(590px,calc(100dvh-6rem))] bg-white border border-gray-200 rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300">
           {/* MODAL HEADER */}
-          <div className="p-4 bg-gray-900 text-white flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-2xl bg-orange-500 flex items-center justify-center text-white shadow-md shadow-orange-500/30">
-                <Bot className="w-5 h-5" />
+          <div className="p-3 sm:p-4 bg-gray-900 text-white flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-orange-500 flex items-center justify-center text-white shadow-md shadow-orange-500/30 shrink-0">
+                <Bot className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div>
-                <h3 className="text-xs font-bold flex items-center gap-1.5 text-white">
+              <div className="min-w-0">
+                <h3 className="text-xs font-bold flex items-center gap-1.5 text-white truncate">
                   Sha Ahm AI &amp; Voice
-                  <Sparkles className="w-3.5 h-3.5 text-orange-400 fill-orange-400" />
+                  <Sparkles className="w-3.5 h-3.5 text-orange-400 fill-orange-400 shrink-0" />
                 </h3>
-                <p className="text-[10px] text-gray-400">
+                <p className="text-[10px] text-gray-400 truncate">
                   {voiceLang === 'ur-PK' ? 'اردو وائس اور چیٹ اسسٹنٹ' : 'Chat or tap mic to speak'}
                 </p>
               </div>

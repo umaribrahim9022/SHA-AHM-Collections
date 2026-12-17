@@ -24,7 +24,7 @@ const HomePage = () => {
   const [bestSellers, setBestSellers] = useState([]);
   const [discountedProducts, setDiscountedProducts] = useState([]);
   const [bestSellersCols, setBestSellersCols] = useState(4);
-  const [recentlyViewed] = useState(() => getRecentlyViewed().slice(0, 8));
+  const [recentlyViewed, setRecentlyViewed] = useState(() => getRecentlyViewed().slice(0, 8));
 
   useEffect(() => {
     let active = true;
@@ -41,6 +41,21 @@ const HomePage = () => {
         setNewArrivals(arrivals);
         setBestSellers(trending);
         setDiscountedProducts(topDiscounted);
+
+        const freshMap = new Map();
+        for (const p of [...arrivals, ...trending, ...topDiscounted]) {
+          const pid = p?.id || p?._id;
+          if (pid) freshMap.set(pid, p);
+        }
+        if (freshMap.size > 0) {
+          setRecentlyViewed((prev) =>
+            prev.map((item) => {
+              const pid = item?.id || item?._id;
+              return pid && freshMap.has(pid) ? { ...item, ...freshMap.get(pid) } : item;
+            })
+          );
+        }
+
         primeCache('/categories', { success: true, data: cats }, 120_000);
         primeCache('/products/new-arrivals', { success: true, data: arrivals }, 60_000);
         primeCache('/products/trending', { success: true, data: trending }, 60_000);
@@ -55,7 +70,7 @@ const HomePage = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white text-gray-900 font-sans antialiased">
+    <div className="min-h-screen w-full overflow-x-clip bg-white text-gray-900 font-sans antialiased">
       <ChatBotModal/>
       <DiscountPopup />
       <Navbar />
@@ -72,15 +87,15 @@ const HomePage = () => {
         />
 
         {/* Section: New Arrivals (Horizontal Scroll) */}
-        <section id="new-arrivals" className="py-12 w-full px-4 sm:px-6 lg:px-10">
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="text-xl font-bold">New Arrivals</h2>
-            <span className="text-xs font-semibold text-gray-400">Scroll right for more →</span>
+        <section id="new-arrivals" className="py-8 sm:py-12 w-full px-4 sm:px-6 lg:px-10 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 mb-6 sm:mb-8">
+            <h2 className="text-lg sm:text-xl font-bold">New Arrivals</h2>
+            <span className="text-[11px] sm:text-xs font-semibold text-gray-400 shrink-0">Scroll right →</span>
           </div>
 
-          <div className="flex overflow-x-auto gap-4 pb-4 no-scrollbar scroll-smooth">
+          <div className="flex overflow-x-auto gap-3 sm:gap-4 pb-4 no-scrollbar scroll-smooth">
             {newArrivals.map((prod) => (
-              <div key={prod.id || prod._id} className="w-52 shrink-0">
+              <div key={prod.id || prod._id} className="w-[168px] sm:w-52 shrink-0">
                 <ProductCard product={prod} />
               </div>
             ))}
@@ -96,18 +111,18 @@ const HomePage = () => {
           const baseTrack = Array.from({ length: repeatCount }, () => discountedProducts).flat();
           const marqueeItems = [...baseTrack, ...baseTrack];
           return (
-            <section id="discounts" className="py-12 w-full px-4 sm:px-6 lg:px-10 bg-orange-50 mb-12">
-              <div className="flex items-center justify-between mb-8">
-                <h2 className="text-xl font-bold text-orange-600 flex items-center gap-2">
-                  <span className="text-2xl">🔥</span> Mega Discounts
+            <section id="discounts" className="py-8 sm:py-12 w-full px-4 sm:px-6 lg:px-10 bg-orange-50 mb-8 sm:mb-12 overflow-hidden">
+              <div className="flex items-center justify-between gap-2 mb-6 sm:mb-8">
+                <h2 className="text-lg sm:text-xl font-bold text-orange-600 flex items-center gap-2">
+                  <span className="text-xl sm:text-2xl">🔥</span> Mega Discounts
                 </h2>
-                <span className="text-xs font-semibold text-orange-500">Auto-scrolling · Hover to pause</span>
+                <span className="text-[11px] sm:text-xs font-semibold text-orange-500 hidden sm:inline">Auto-scrolling · Hover to pause</span>
               </div>
 
               <div className="overflow-hidden marquee-container pb-4">
                 <div className="animate-marquee-ltr">
                   {marqueeItems.map((prod, idx) => (
-                    <div key={`${prod.id || prod._id}-${idx}`} className="w-52 shrink-0 pr-4">
+                    <div key={`${prod.id || prod._id}-${idx}`} className="w-[168px] sm:w-52 shrink-0 pr-3 sm:pr-4">
                       <ProductCard
                         product={{
                           ...prod,
@@ -123,9 +138,9 @@ const HomePage = () => {
         })()}
 
         {/* Section: Best Sellers List */}
-        <section id="trending" className="py-12 w-full px-4 sm:px-6 lg:px-10">
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="text-xl font-bold">Best Sellers</h2>
+        <section id="trending" className="py-8 sm:py-12 w-full px-4 sm:px-6 lg:px-10">
+          <div className="flex items-center justify-between gap-2 mb-6 sm:mb-8">
+            <h2 className="text-lg sm:text-xl font-bold">Best Sellers</h2>
             <GridViewToggle value={bestSellersCols} onChange={setBestSellersCols} />
           </div>
           <div className={`grid ${getGridColsClass(bestSellersCols)}`}>
@@ -141,20 +156,20 @@ const HomePage = () => {
 
         {/* Section: Recently Viewed Dresses */}
         {recentlyViewed.length > 0 && (
-          <section className="py-12 w-full px-4 sm:px-6 lg:px-10 border-t border-gray-100">
-            <div className="flex items-center justify-between mb-8">
+          <section className="py-8 sm:py-12 w-full px-4 sm:px-6 lg:px-10 border-t border-gray-100 overflow-hidden">
+            <div className="flex items-center justify-between gap-2 mb-6 sm:mb-8">
               <div>
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-orange-500 block">
                   Your Browsing History
                 </span>
-                <h2 className="text-xl font-bold mt-0.5">Recently Viewed</h2>
+                <h2 className="text-lg sm:text-xl font-bold mt-0.5">Recently Viewed</h2>
               </div>
-              <span className="text-xs font-semibold text-gray-400">Scroll right for more →</span>
+              <span className="text-[11px] sm:text-xs font-semibold text-gray-400 shrink-0">Scroll right →</span>
             </div>
 
-            <div className="flex overflow-x-auto gap-4 pb-4 no-scrollbar scroll-smooth">
+            <div className="flex overflow-x-auto gap-3 sm:gap-4 pb-4 no-scrollbar scroll-smooth">
               {recentlyViewed.map((prod) => (
-                <div key={prod.id || prod._id} className="w-52 shrink-0">
+                <div key={prod.id || prod._id} className="w-[168px] sm:w-52 shrink-0">
                   <ProductCard product={prod} />
                 </div>
               ))}

@@ -13,7 +13,7 @@ const AuthLayout = ({ children, title, subtitle }) => {
     localStorage.setItem('shaahm-theme', isDark ? 'dark' : 'light');
   }, [isDark]);
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-[#f6f1e2] via-[#faf6ea] to-[#dfe9ec] dark:from-[#152430] dark:via-[#0b1218] dark:to-[#070c10] p-4 sm:p-6 overflow-hidden">
+    <div className="relative min-h-screen w-full overflow-x-clip flex items-center justify-center bg-gradient-to-br from-[#f6f1e2] via-[#faf6ea] to-[#dfe9ec] dark:from-[#152430] dark:via-[#0b1218] dark:to-[#070c10] p-4 sm:p-6">
       {/* Ambient decorative orbs */}
       <div className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-orange-300/25 dark:bg-[#6b9cb2]/14 blur-3xl animate-pulse-glow" />
       <div className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-red-500/15 dark:bg-[#e6d2a2]/10 blur-3xl animate-pulse-glow" />
@@ -21,7 +21,7 @@ const AuthLayout = ({ children, title, subtitle }) => {
       {/* Top Home Button */}
       <Link
         to="/"
-        className="fixed top-4 left-4 sm:top-6 sm:left-6 z-20 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 dark:bg-[#121c24]/90 backdrop-blur-md border border-orange-200/80 dark:border-[#83b2c7]/25 text-xs font-bold text-gray-800 dark:text-[#f5f2ea] shadow-md hover:border-orange-500 dark:hover:border-[#83b2c7] hover:-translate-y-0.5 transition-all"
+        className="fixed top-4 left-4 sm:top-6 sm:left-6 z-20 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full bg-white/90 dark:bg-[#121c24]/90 backdrop-blur-md border border-orange-200/80 dark:border-[#83b2c7]/25 text-xs font-bold text-gray-800 dark:text-[#f5f2ea] shadow-md hover:border-orange-500 dark:hover:border-[#83b2c7] hover:-translate-y-0.5 transition-all"
       >
         <ArrowLeft className="w-3.5 h-3.5 text-orange-500 dark:text-[#83b2c7]" />
         <Home className="w-3.5 h-3.5 text-orange-500 dark:text-[#83b2c7]" />
@@ -39,7 +39,7 @@ const AuthLayout = ({ children, title, subtitle }) => {
       </button>
 
       <div className="relative z-10 w-full max-w-md pt-12 sm:pt-0">
-        <div className="bg-white/95 dark:bg-[#121c24]/95 backdrop-blur-xl rounded-3xl border border-orange-200/70 dark:border-[#83b2c7]/25 shadow-2xl p-7 sm:p-8 animate-fade-up">
+        <div className="bg-white/95 dark:bg-[#121c24]/95 backdrop-blur-xl rounded-3xl border border-orange-200/70 dark:border-[#83b2c7]/25 shadow-2xl p-5 sm:p-8 animate-fade-up">
           {/* Brand Logo & Title */}
           <div className="text-center mb-7">
             <Link to="/" className="inline-flex flex-col items-center group">

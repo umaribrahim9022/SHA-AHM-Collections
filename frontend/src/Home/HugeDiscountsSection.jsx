@@ -5,11 +5,13 @@ import ProductCard from './ProductsCrad';
 
 const mapProducts = (items) =>
   items.map((item) => ({
+    ...item,
     id: item.id || item._id,
     title: item.title || item.name,
     description: item.description,
-    price: item.finalPrice || item.price,
-    oldPrice: item.price || item.oldPrice,
+    price: item.price,
+    finalPrice: item.finalPrice,
+    oldPrice: item.oldPrice || item.price,
     productImg: item.productImg,
     badge: item.badge || (item.Discount ? `${item.Discount}% OFF` : null),
     categoryName: item.category?.name,
@@ -50,23 +52,23 @@ const HugeDiscountsSection = ({ productsData = [], wishlist = [], onToggleWishli
   if (discountedProducts.length === 0) return null;
 
   return (
-    <section id="huge-discounts" className="py-12 w-full px-4 sm:px-6 lg:px-10">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+    <section id="huge-discounts" className="py-8 sm:py-12 w-full px-4 sm:px-6 lg:px-10 overflow-hidden">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
         <div>
           <div className="flex items-center gap-2 text-orange-500 font-extrabold text-xs uppercase tracking-wider mb-1">
             <Flame className="w-4 h-4 fill-orange-500" />
             Limited Time Offers
           </div>
-          <h2 className="text-2xl font-black text-gray-900 flex items-center gap-2">
+          <h2 className="text-xl sm:text-2xl font-black text-gray-900 flex items-center gap-2">
             Huge Discounts <Sparkles className="w-5 h-5 text-amber-400 fill-amber-400" />
           </h2>
         </div>
       </div>
 
       {/* Horizontal Scroll Strip */}
-      <div className="flex overflow-x-auto gap-4 pb-4 no-scrollbar scroll-smooth">
+      <div className="flex overflow-x-auto gap-3 sm:gap-4 pb-4 no-scrollbar scroll-smooth">
         {discountedProducts.map((product) => (
-          <div key={product.id} className="w-52 shrink-0">
+          <div key={product.id} className="w-[168px] sm:w-52 shrink-0">
             <ProductCard
               product={product}
               isWishlisted={wishlist.some((w) => w.id === product.id)}

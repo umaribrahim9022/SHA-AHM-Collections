@@ -13,16 +13,25 @@ setupAuthInterceptor(() => {
 });
 
 if (typeof window !== 'undefined') {
-  document.documentElement.classList.toggle(
-    'dark',
-    localStorage.getItem('shaahm-theme') === 'dark'
-  );
+  document.documentElement.classList.remove('dark');
+  localStorage.removeItem('shaahm-theme');
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch((err) => {
-        console.warn('Service worker registration skipped:', err?.message || err);
-      });
+      if (import.meta.env.PROD) {
+        navigator.serviceWorker.register('/sw.js').catch((err) => {
+          console.warn('Service worker registration skipped:', err?.message || err);
+        });
+      } else {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((reg) => reg.unregister());
+        });
+        if ('caches' in window) {
+          window.caches.keys().then((keys) => {
+            keys.forEach((key) => window.caches.delete(key));
+          });
+        }
+      }
     });
   }
 }

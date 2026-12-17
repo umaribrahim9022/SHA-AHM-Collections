@@ -48,10 +48,13 @@ model Products {
   CategoryId  String       @db.VarChar(64)
   createdAt   DateTime     @default(now())
   productImg  String       @db.Text
-  images      Json         @default("[]")
-  Discount    Float        @default(0)
-  stock       Int          @default(100)
-  isTrending  Boolean?     @default(false)
+  images       Json         @default("[]")
+  Discount     Float        @default(0)
+  stock        Int          @default(100)
+  isTrending   Boolean?     @default(false)
+  sizePricing  Json?
+  sizeChartImg String?      @db.Text
+  instructions String?      @db.Text
   orderItems  OrderItems[]
   category    Categories   @relation(fields: [CategoryId], references: [id], onDelete: Cascade)
   whishlist   Whishlist[]

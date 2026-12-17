@@ -493,12 +493,12 @@ const CartDrawer = ({ isOpen, onClose }) => {
 
       {/* Sliding Drawer */}
       <aside
-        className={`fixed top-0 right-0 h-screen w-full max-w-md bg-white z-50 shadow-2xl flex flex-col transition-transform duration-300 ease-in-out ${
+        className={`fixed top-0 right-0 h-[100dvh] w-full max-w-md bg-white z-50 shadow-2xl flex flex-col transition-transform duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {/* Header */}
-        <div className="h-16 flex items-center justify-between px-5 border-b border-[#E5E7EB] bg-[#FAF9F6]">
+        <div className="h-16 flex items-center justify-between px-4 sm:px-5 border-b border-[#E5E7EB] bg-[#FAF9F6] shrink-0">
           <div className="flex items-center gap-2">
             {view !== 'cart' && view !== 'success' && (
               <button
@@ -538,7 +538,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
 
         {/* ---------------- FREE SHIPPING PROGRESS BAR (AOV BOOSTER) ---------------- */}
         {view !== 'success' && cartItems.length > 0 && (
-          <div className="px-5 py-3 bg-gradient-to-r from-orange-50 via-amber-50/80 to-emerald-50/60 border-b border-orange-200/70">
+          <div className="px-4 sm:px-5 py-3 bg-gradient-to-r from-orange-50 via-amber-50/80 to-emerald-50/60 border-b border-orange-200/70">
             <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
               {shippingInfo.isFreeShipping ? (
                 <span className="font-extrabold text-emerald-700 flex items-center gap-1.5">
@@ -573,7 +573,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
               />
             </div>
 
-            <div className="flex items-center justify-between text-[10px] text-gray-500 mt-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-gray-500 mt-1.5">
               <span>
                 {shippingInfo.isFreeShipping
                   ? 'Rs. 0 shipping applied on orders Rs. 5,000+'
@@ -591,7 +591,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
         {/* ---------------- VIEW 1: CART ITEMS ---------------- */}
         {view === 'cart' && (
           <>
-            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+            <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
               {cartItems.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center py-16">
                   <div className="w-16 h-16 rounded-full bg-orange-50 flex items-center justify-center text-orange-500 mb-4">

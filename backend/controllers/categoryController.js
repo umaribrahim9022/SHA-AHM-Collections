@@ -114,7 +114,7 @@ export const getCategoryProductsRest = async (req, res) => {
     }
 
     const cacheKey = `category:products:${categoryId}`;
-    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
 
     const memCached = fastCacheGet(cacheKey);
     if (memCached) {

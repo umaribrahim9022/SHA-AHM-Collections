@@ -40,6 +40,17 @@ export const primeCache = (path, data, ttlMs = 60_000) => {
 };
 
 /**
+ * Always fetch fresh data from the backend (bypassing client & browser HTTP cache),
+ * then refresh the client memory cache with the latest response.
+ */
+export const freshGet = async (path, ttlMs = 60_000) => {
+  const url = `${API_BASE}${path}`;
+  const res = await axios.get(url, { params: { _ts: Date.now() } });
+  responseCache.set(url, { data: res.data, expiresAt: Date.now() + ttlMs });
+  return res.data;
+};
+
+/**
  * Invalidate cached GET responses matching any path prefix (or clear all when omitted).
  * Useful after admin create/update/delete mutations so storefront shows fresh data immediately.
  */

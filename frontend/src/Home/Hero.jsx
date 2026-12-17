@@ -90,27 +90,27 @@ const Hero = () => {
   };
 
   return (
-    <section className="relative min-h-[76vh] flex items-center bg-gradient-to-b from-[#f7ece4] via-[#fbf3ec] to-[#f4e4dc] py-14 lg:py-20 overflow-hidden">
+    <section className="relative min-h-0 lg:min-h-[76vh] flex items-center bg-gradient-to-b from-[#f7ece4] via-[#fbf3ec] to-[#f4e4dc] py-8 sm:py-14 lg:py-20 overflow-hidden">
       {/* Subtle editorial ambient glow */}
       <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#a67c52]/12 blur-3xl animate-pulse-glow" />
       <div className="pointer-events-none absolute -bottom-24 right-0 w-96 h-96 rounded-full bg-[#c99a4e]/14 blur-3xl animate-pulse-glow" />
 
-      <div className="relative w-full px-4 sm:px-8 lg:px-14 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <div className="relative w-full px-4 sm:px-8 lg:px-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
 
         {/* Left Hero Editorial Content */}
-        <div className="lg:col-span-5 flex flex-col items-start gap-6">
+        <div className="lg:col-span-5 flex flex-col items-start gap-5 sm:gap-6 min-w-0">
           <h1
-            className="animate-fade-up hero-title-3d block w-full text-5xl md:text-7xl font-bold text-gray-900 leading-[1.05] tracking-wide"
+            className="animate-fade-up hero-title-3d block w-full text-4xl sm:text-5xl md:text-7xl font-bold text-gray-900 leading-[1.05] tracking-wide break-words"
             style={{ fontFamily: "'Cinzel', serif", animationDelay: '0ms' }}
           >
             Sha Ahm <br />
-            <span className="hero-script-3d inline-block text-6xl md:text-8xl leading-[1.1] pr-3 -mt-2">
+            <span className="hero-script-3d inline-block text-5xl sm:text-6xl md:text-8xl leading-[1.1] pr-2 sm:pr-3 -mt-2">
               Collections
             </span>
           </h1>
 
           <p
-            className="animate-fade-up text-2xl sm:text-3xl font-normal text-[#1c1817] leading-snug tracking-tight -mt-2"
+            className="animate-fade-up text-xl sm:text-3xl font-normal text-[#1c1817] leading-snug tracking-tight -mt-1 sm:-mt-2"
             style={{ fontFamily: "'Playfair Display', serif", animationDelay: '80ms' }}
           >
             Bridal &amp; party wear with{' '}
@@ -129,12 +129,12 @@ const Hero = () => {
           </p>
 
           <div
-            className="animate-fade-up flex flex-wrap items-center gap-3.5 pt-1"
+            className="animate-fade-up flex flex-wrap items-center gap-3 sm:gap-3.5 pt-1"
             style={{ animationDelay: '220ms' }}
           >
             <a
               href="#categories"
-              className="px-7 py-3.5 rounded-full bg-[#1c1817] hover:bg-[#a67c52] text-[#fffdfb] font-semibold text-xs sm:text-[13px] shadow-lg shadow-[#a67c52]/20 hover:-translate-y-0.5 transition-all duration-300"
+              className="px-5 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#1c1817] hover:bg-[#a67c52] text-[#fffdfb] font-semibold text-xs sm:text-[13px] shadow-lg shadow-[#a67c52]/20 hover:-translate-y-0.5 transition-all duration-300"
             >
               Shop the collection
             </a>
@@ -142,7 +142,7 @@ const Hero = () => {
               href="https://wa.me/923371527111"
               target="_blank"
               rel="noreferrer"
-              className="px-7 py-3.5 rounded-full bg-transparent border border-[#c99a4e]/45 text-[#1c1817] hover:bg-[#f2e4da] font-medium text-xs sm:text-[13px] hover:-translate-y-0.5 transition-all duration-300"
+              className="px-5 sm:px-7 py-3 sm:py-3.5 rounded-full bg-transparent border border-[#c99a4e]/45 text-[#1c1817] hover:bg-[#f2e4da] font-medium text-xs sm:text-[13px] hover:-translate-y-0.5 transition-all duration-300"
             >
               WhatsApp Us
             </a>
@@ -150,39 +150,39 @@ const Hero = () => {
 
           {/* 3-Column Editorial Metrics Row */}
           <div
-            className="animate-fade-up grid grid-cols-3 gap-6 sm:gap-10 pt-6 mt-1 w-full max-w-md"
+            className="animate-fade-up grid grid-cols-3 gap-3 sm:gap-10 pt-4 sm:pt-6 mt-1 w-full max-w-md"
             style={{ animationDelay: '300ms' }}
           >
             <div>
               <p
-                className="text-xl sm:text-2xl font-normal text-gray-900 dark:text-[#f7f1eb]"
+                className="text-lg sm:text-2xl font-normal text-gray-900 dark:text-[#f7f1eb]"
                 style={{ fontFamily: "'Playfair Display', serif" }}
               >
                 5+
               </p>
-              <p className="text-[11px] sm:text-xs text-gray-500 dark:text-[#a89098] mt-1">
+              <p className="text-[10px] sm:text-xs text-gray-500 dark:text-[#a89098] mt-1">
                 signature categories
               </p>
             </div>
             <div>
               <p
-                className="text-xl sm:text-2xl font-normal text-gray-900 dark:text-[#f7f1eb]"
+                className="text-lg sm:text-2xl font-normal text-gray-900 dark:text-[#f7f1eb]"
                 style={{ fontFamily: "'Playfair Display', serif" }}
               >
                 3-piece
               </p>
-              <p className="text-[11px] sm:text-xs text-gray-500 dark:text-[#a89098] mt-1">
+              <p className="text-[10px] sm:text-xs text-gray-500 dark:text-[#a89098] mt-1">
                 shirt, dupatta, bottom
               </p>
             </div>
             <div>
               <p
-                className="text-xl sm:text-2xl font-normal text-gray-900 dark:text-[#f7f1eb]"
+                className="text-lg sm:text-2xl font-normal text-gray-900 dark:text-[#f7f1eb]"
                 style={{ fontFamily: "'Playfair Display', serif" }}
               >
                 2–4 days
               </p>
-              <p className="text-[11px] sm:text-xs text-gray-500 dark:text-[#a89098] mt-1">
+              <p className="text-[10px] sm:text-xs text-gray-500 dark:text-[#a89098] mt-1">
                 nationwide COD
               </p>
             </div>
@@ -190,9 +190,9 @@ const Hero = () => {
         </div>
 
         {/* Right: True 3D Cylinder Spin Carousel (Drag to Spin + Auto-Spin) */}
-        <div className="lg:col-span-7 relative flex flex-col items-center justify-center py-4 select-none">
+        <div className="lg:col-span-7 relative flex flex-col items-center justify-center py-2 sm:py-4 select-none overflow-hidden">
           {/* Ambient glow */}
-          <div className="pointer-events-none absolute w-[320px] sm:w-[440px] h-[320px] sm:h-[440px] bg-gradient-to-tr from-red-500/20 via-orange-400/20 to-amber-300/15 rounded-full blur-3xl animate-pulse-glow" />
+          <div className="pointer-events-none absolute w-[240px] sm:w-[440px] h-[240px] sm:h-[440px] bg-gradient-to-tr from-red-500/20 via-orange-400/20 to-amber-300/15 rounded-full blur-3xl animate-pulse-glow" />
 
           {/* 3D Perspective Stage */}
           <div
@@ -209,7 +209,7 @@ const Hero = () => {
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
             style={{ perspective: '1100px', touchAction: 'pan-y' }}
-            className={`relative w-full h-[350px] sm:h-[410px] flex items-center justify-center ${
+            className={`relative w-full h-[285px] sm:h-[410px] overflow-hidden flex items-center justify-center ${
               isDragging ? 'cursor-grabbing' : 'cursor-grab'
             }`}
           >
@@ -219,7 +219,7 @@ const Hero = () => {
                 transformStyle: 'preserve-3d',
                 transform: `rotateY(${rotation.toFixed(2)}deg)`,
               }}
-              className="relative w-[180px] sm:w-[215px] h-[275px] sm:h-[325px] will-change-transform"
+              className="relative w-[144px] sm:w-[215px] h-[225px] sm:h-[325px] [--hero-z:125px] sm:[--hero-z:210px] will-change-transform"
             >
               {HERO_DRESSES.map((dress, idx) => {
                 const cardAngle = idx * STEP_DEG;
@@ -228,7 +228,7 @@ const Hero = () => {
                   <div
                     key={dress.src}
                     style={{
-                      transform: `rotateY(${cardAngle}deg) translateZ(210px)`,
+                      transform: `rotateY(${cardAngle}deg) translateZ(var(--hero-z))`,
                     }}
                     className={`group absolute inset-0 rounded-2xl overflow-hidden border border-orange-200/70 dark:border-white/15 bg-gradient-to-b ${dress.bg} shadow-[0_20px_45px_-14px_rgba(0,0,0,0.22)] dark:shadow-[0_22px_50px_-14px_rgba(0,0,0,0.65)] transition-[border-color,box-shadow] duration-300 hover:border-[#e0a458]/70 hover:shadow-[0_26px_60px_-10px_rgba(224,164,88,0.35)] flex flex-col`}
                   >
