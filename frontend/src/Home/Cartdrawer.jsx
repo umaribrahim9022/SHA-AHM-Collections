@@ -160,7 +160,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
               productImg: item.productImg || '',
             })),
           },
-          { withCredentials: true }
+          { withCredentials: true, _skipAuthLogout: true }
         )
         .catch(() => {});
     }, 1500);
@@ -333,7 +333,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
                 notes: orderNotes,
               },
             },
-            { withCredentials: true }
+            { withCredentials: true, _skipAuthLogout: true }
           );
         } catch (err) {
           console.warn('Backend order sync skipped for WhatsApp order:', err);

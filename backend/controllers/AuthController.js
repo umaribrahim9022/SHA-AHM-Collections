@@ -213,19 +213,21 @@ export const login = async (req, res) => {
 
     
     setTokenCookies(res, accessToken, refreshToken);
-    console.log("cookies set")
 
+    const isProd = process.env.NODE_ENV === "production";
     res.cookie("sessionId", sessionId, {
       httpOnly: true,
-      sameSite: "strict",
+      secure: isProd,
+      sameSite: isProd ? "none" : "lax",
+      path: "/",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
-    
 
-    
     return res.status(200).json({
       success: true,
       message: "Logged in successfully.",
+      accessToken,
+      refreshToken,
       user: {
         id: customer.id,
         name: customer.name,
@@ -279,6 +281,8 @@ export const verifyOtp = async (req, res) => {
       return res.status(result.status).json({
         success: true,
         message: result.message,
+        accessToken,
+        refreshToken,
         user: result.user,
       });
     }
@@ -423,7 +427,10 @@ export const resetPassword = async (req, res) => {
 // ─── REFRESH TOKEN ─────────────────────────────────────────────────────────────
 export const refreshToken = async (req, res) => {
   try {
-    const token = req.cookies?.refreshToken;
+    const token =
+      req.cookies?.refreshToken ||
+      req.body?.refreshToken ||
+      req.headers?.["x-refresh-token"];
 
     if (!token) {
       return res.status(401).json({ message: "Refresh token missing." });
@@ -447,6 +454,7 @@ export const refreshToken = async (req, res) => {
       success: true,
       message: "Token refreshed successfully.",
       accessToken,
+      refreshToken: newRefreshToken,
     });
 
   } catch (error) {

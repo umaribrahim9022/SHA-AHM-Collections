@@ -1,6 +1,18 @@
 import axios from 'axios';
+import {
+  getStoredAccessToken,
+  getStoredRefreshToken,
+  saveStoredTokens,
+} from '../Slice/AuthSlice.js';
 
-export const API_BASE = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8001';
+const isHostedProd =
+  typeof window !== 'undefined' &&
+  import.meta.env.PROD &&
+  !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+
+export const API_BASE = isHostedProd
+  ? '/api'
+  : import.meta.env.VITE_BACKEND_URL || 'http://localhost:8001';
 
 const responseCache = new Map();
 const inflightRequests = new Map();
@@ -70,15 +82,39 @@ let refreshPromise = null;
 let interceptorRegistered = false;
 
 /**
- * Global Axios 401 interceptor that transparently refreshes the access token
- * using the 7-day HttpOnly refreshToken cookie and retries the failed request.
+ * Global Axios request + 401 refresh interceptor:
+ * - Uses same-origin first-party cookies where supported AND attaches Bearer/refresh headers
+ *   as fallback for mobile browsers / in-app WebViews that block cookies.
  */
 export const setupAuthInterceptor = (onSessionExpired) => {
   if (interceptorRegistered) return;
   interceptorRegistered = true;
 
+  axios.interceptors.request.use((config) => {
+    const reqUrl = String(config?.url || '');
+    if (reqUrl.startsWith(API_BASE)) {
+      config.withCredentials = true;
+      const accessToken = getStoredAccessToken();
+      const refreshToken = getStoredRefreshToken();
+      config.headers = config.headers || {};
+      if (accessToken && !config.headers.Authorization) {
+        config.headers.Authorization = `Bearer ${accessToken}`;
+      }
+      if (refreshToken && !config.headers['X-Refresh-Token']) {
+        config.headers['X-Refresh-Token'] = refreshToken;
+      }
+    }
+    return config;
+  });
+
   axios.interceptors.response.use(
-    (response) => response,
+    (response) => {
+      const rotatedToken = response?.headers?.['x-new-access-token'];
+      if (rotatedToken) {
+        saveStoredTokens(rotatedToken);
+      }
+      return response;
+    },
     async (error) => {
       const originalRequest = error?.config;
       const status = error?.response?.status;
@@ -99,16 +135,34 @@ export const setupAuthInterceptor = (onSessionExpired) => {
 
       try {
         if (!refreshPromise) {
+          const storedRefresh = getStoredRefreshToken();
           refreshPromise = axios
-            .post(`${API_BASE}/auth/refresh-token`, {}, { withCredentials: true })
+            .post(
+              `${API_BASE}/auth/refresh-token`,
+              storedRefresh ? { refreshToken: storedRefresh } : {},
+              { withCredentials: true }
+            )
             .finally(() => {
               refreshPromise = null;
             });
         }
-        await refreshPromise;
+        const refreshRes = await refreshPromise;
+        const nextAccess = refreshRes?.data?.accessToken;
+        const nextRefresh = refreshRes?.data?.refreshToken;
+        if (nextAccess || nextRefresh) {
+          saveStoredTokens(nextAccess, nextRefresh);
+        }
+        if (nextAccess) {
+          originalRequest.headers = {
+            ...(originalRequest.headers || {}),
+            Authorization: `Bearer ${nextAccess}`,
+          };
+        }
         return axios(originalRequest);
       } catch (refreshError) {
-        onSessionExpired?.();
+        if (!originalRequest._skipAuthLogout) {
+          onSessionExpired?.();
+        }
         return Promise.reject(refreshError);
       }
     }

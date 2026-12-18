@@ -4,8 +4,10 @@ import { generateAccessToken, setTokenCookies, clearTokenCookies } from "../serv
 
 export const AuthMiddleware = async (req, res, next) => {
   try {
-    const accessToken = req.cookies?.accessToken;
-    const refreshToken = req.cookies?.refreshToken;
+    const authHeader = req.headers?.authorization || "";
+    const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+    const accessToken = req.cookies?.accessToken || bearerToken;
+    const refreshToken = req.cookies?.refreshToken || req.headers?.["x-refresh-token"];
   
     if (!accessToken && !refreshToken) {
       return res.status(401).json({
@@ -108,9 +110,9 @@ export const AuthMiddleware = async (req, res, next) => {
         const newAccessToken = generateAccessToken(customer);
         console.log("New access token generated");
 
-        // Set new token in cookies (keep the same refresh token if still valid)
-        // Note: Only set refreshToken if it hasn't expired
+        // Set new token in cookies (and expose via header for mobile Bearer clients)
         setTokenCookies(res, newAccessToken, refreshToken);
+        res.setHeader("X-New-Access-Token", newAccessToken);
 
         // Attach user to request
         req.user = customer;

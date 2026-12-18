@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import axios from 'axios';
 import Button from '../Components/Button';
 import Input from '../Components/Input';
+import { API_BASE } from '../utils/apiClient';
 
 const SignUp = ({ onShowOTP }) => {
   const [formData, setFormData] = useState({
@@ -76,7 +77,7 @@ const SignUp = ({ onShowOTP }) => {
 
     try {
       const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}/auth/register`,
+        `${API_BASE}/auth/register`,
         payload,
         { withCredentials: true }
       );

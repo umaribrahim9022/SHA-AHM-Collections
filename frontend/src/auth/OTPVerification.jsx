@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Button from '../Components/Button';
 import axios from 'axios';
 import { toast } from 'sonner';
+import { API_BASE } from '../utils/apiClient';
 
 
 const OTPVerification = ({
@@ -70,7 +71,7 @@ const OTPVerification = ({
     setIsLoading(true);
     try {
       const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}/auth/verify-otp`,
+        `${API_BASE}/auth/verify-otp`,
         { email, otp: otpValue },
         { withCredentials: true }
       );
@@ -78,7 +79,12 @@ const OTPVerification = ({
       if (response.data?.success || response.status === 200) {
         toast.success(response.data?.message || 'Email verified! Welcome to Sha Ahm Collections.');
         if (onSuccess) onSuccess(response.data?.message);
-        if (onVerify) onVerify(otpValue, response.data?.user);
+        if (onVerify) {
+          onVerify(otpValue, response.data?.user, {
+            accessToken: response.data?.accessToken,
+            refreshToken: response.data?.refreshToken,
+          });
+        }
       }
     } catch (error) {
       const status = error.response?.status;
@@ -101,7 +107,7 @@ const OTPVerification = ({
     setIsLoading(true);
     try {
       const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}/auth/resend-otp`,
+        `${API_BASE}/auth/resend-otp`,
         { email },
         { withCredentials: true }
       );

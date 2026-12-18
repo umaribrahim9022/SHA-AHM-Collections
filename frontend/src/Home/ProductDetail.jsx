@@ -1073,7 +1073,9 @@ const ProductDetail = () => {
             <div className="flex flex-col sm:flex-row gap-3">
               <a
                 href={`https://wa.me/923371527111?text=${encodeURIComponent(
-                  `Salam ShaAhm Collections!\nI want to order: ${product.title || product.name}\nOption / Size: ${activeVariantText}\nPrice: Rs. ${displayPrice}\nQuantity: ${quantity}\nProduct Link: ${API_BASE}/share/product/${activeProductId}`
+                  `Salam ShaAhm Collections!\nI want to order: ${product.title || product.name}\nOption / Size: ${activeVariantText}\nPrice: Rs. ${displayPrice}\nQuantity: ${quantity}\nProduct Link: ${
+                    API_BASE.startsWith('http') ? API_BASE : `${window.location.origin}${API_BASE}`
+                  }/share/product/${activeProductId}`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1085,7 +1087,10 @@ const ProductDetail = () => {
               <button
                 type="button"
                 onClick={async () => {
-                  const shareUrl = `${API_BASE}/share/product/${activeProductId}`;
+                  const publicApiBase = API_BASE.startsWith('http')
+                    ? API_BASE
+                    : `${window.location.origin}${API_BASE}`;
+                  const shareUrl = `${publicApiBase}/share/product/${activeProductId}`;
                   const shareTitle = `${product.title || product.name} — Rs. ${displayPrice}`;
                   if (navigator.share) {
                     try {

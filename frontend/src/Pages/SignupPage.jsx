@@ -17,9 +17,9 @@ const SignupPage = () => {
     setShowOTP(true);
   };
 
-  const handleVerifyOTP = (otpCode, user) => {
+  const handleVerifyOTP = (otpCode, user, tokens = {}) => {
     if (user) {
-      dispatch(setCredentials({ user }));
+      dispatch(setCredentials({ user, ...tokens }));
     }
     navigate('/', { replace: true });
   };

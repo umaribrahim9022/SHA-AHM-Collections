@@ -18,6 +18,9 @@ import {
 
 const app = express();
 
+// Trust Railway/Vercel reverse proxies so secure cookies & rate-limiting IP work accurately
+app.set("trust proxy", 1);
+
 // Hide Express stack fingerprint
 app.disable("x-powered-by");
 
@@ -33,6 +36,7 @@ app.use(
       ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(",") : []),
     ],
     credentials: true,
+    exposedHeaders: ["X-New-Access-Token"],
   })
 );
 

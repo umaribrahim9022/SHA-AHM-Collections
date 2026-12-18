@@ -38,6 +38,7 @@ export const setTokenCookies = (res, accessToken, refreshToken) => {
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? "none" : "lax",
+    path: "/",
   };
 
   res.cookie("accessToken", accessToken, { ...cookieOpts, maxAge: 60 * 60 * 1000 });
@@ -53,14 +54,12 @@ export const clearTokenCookies = (res) => {
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? "none" : "lax",
+    path: "/",
   };
 
   res.clearCookie("accessToken", cookieOpts);
   res.clearCookie("refreshToken", cookieOpts);
-  res.clearCookie("sessionId", {
-    httpOnly: true,
-    sameSite: "lax",
-  });
+  res.clearCookie("sessionId", cookieOpts);
 };
 
 export const extractUserFromToken = (token) => {

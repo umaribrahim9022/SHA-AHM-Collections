@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import Button from '../Components/Button';
 import Input from '../Components/Input';
 import { setCredentials } from '../Slice/AuthSlice.js';
+import { API_BASE } from '../utils/apiClient';
 
 const SignIn = () => {
     const navigate = useNavigate();
@@ -78,7 +79,7 @@ const SignIn = () => {
                 password: formData.password,
             };
             const response = await axios.post(
-                `${import.meta.env.VITE_BACKEND_URL}/auth/login`,
+                `${API_BASE}/auth/login`,
                 payload,
                 { withCredentials: true }
             );
@@ -86,6 +87,8 @@ const SignIn = () => {
             if (response.data.success) {
                 dispatch(setCredentials({
                     user: response.data.user,
+                    accessToken: response.data.accessToken,
+                    refreshToken: response.data.refreshToken,
                 }));
                 navigate('/');
             }
@@ -109,7 +112,7 @@ const SignIn = () => {
         setResetError('');
         try {
             const res = await axios.post(
-                `${import.meta.env.VITE_BACKEND_URL}/auth/forgot-password`,
+                `${API_BASE}/auth/forgot-password`,
                 { email }
             );
             if (res.data?.success) {
@@ -152,7 +155,7 @@ const SignIn = () => {
         setResetError('');
         try {
             const res = await axios.post(
-                `${import.meta.env.VITE_BACKEND_URL}/auth/reset-password`,
+                `${API_BASE}/auth/reset-password`,
                 {
                     email: resetData.email.trim(),
                     otp,
