@@ -127,6 +127,19 @@ export const getCategoryProductsRest = async (req, res) => {
       });
     }
 
+    const redisCached = await redis.get(cacheKey);
+    if (redisCached) {
+      const parsed = JSON.parse(redisCached);
+      fastCacheSet(cacheKey, parsed, 600_000);
+      return res.status(200).json({
+        success: true,
+        source: "redis",
+        category: parsed.category,
+        products: parsed.products,
+        data: parsed.products,
+      });
+    }
+
     const rawProducts = await getProductsByCategoryIdService(categoryId);
     const products = Array.isArray(rawProducts) ? rawProducts : rawProducts?.products || [];
     const cachedCats = fastCacheGet("categories:all");
@@ -137,7 +150,8 @@ export const getCategoryProductsRest = async (req, res) => {
       null;
 
     const payload = { category, products };
-    fastCacheSet(cacheKey, payload, 60_000);
+    fastCacheSet(cacheKey, payload, 600_000);
+    redis.set(cacheKey, JSON.stringify(payload), "EX", 1800).catch(() => {});
 
     return res.status(200).json({
       success: true,

@@ -66,4 +66,44 @@ const redis = new Proxy(rawRedis, {
   },
 });
 
+/**
+ * Plain ioredis connection options specifically for BullMQ (Queue / Worker).
+ * BullMQ MUST NOT receive the async-wrapped Proxy above, or `queue.add()` can hang.
+ */
+export const createBullConnectionOptions = () => {
+  const baseOpts = {
+    family: 0,
+    maxRetriesPerRequest: null,
+    enableReadyCheck: false,
+    connectTimeout: 5000,
+  };
+
+  if (process.env.REDIS_URL) {
+    try {
+      const parsed = new URL(process.env.REDIS_URL);
+      return {
+        ...baseOpts,
+        host: parsed.hostname,
+        port: parseInt(parsed.port || "6379", 10),
+        username: parsed.username ? decodeURIComponent(parsed.username) : undefined,
+        password: parsed.password ? decodeURIComponent(parsed.password) : undefined,
+        ...(parsed.protocol === "rediss:" ? { tls: {} } : {}),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  if (process.env.REDIS_HOST) {
+    return {
+      ...baseOpts,
+      host: process.env.REDIS_HOST,
+      port: parseInt(process.env.REDIS_PORT || "6379", 10),
+      password: process.env.REDIS_PASSWORD || undefined,
+    };
+  }
+
+  return null;
+};
+
 export default redis;

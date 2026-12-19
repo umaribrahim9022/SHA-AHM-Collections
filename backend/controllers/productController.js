@@ -43,7 +43,12 @@ const invalidateProductCaches = async (productId = null, categoryIds = []) => {
     keys.push(`products:category:${catId}`, `category:products:${catId}`);
   }
   try {
-    if (keys.length > 0) await redis.del(...keys);
+    if (keys.length > 0) {
+      await Promise.race([
+        redis.del(...keys),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]);
+    }
   } catch (err) {
     console.warn("Redis cache clear warning:", err.message);
   }
@@ -152,9 +157,9 @@ export const createProduct = async (req, res) => {
       { sizePricing, sizeChartImg, instructions }
     );
 
-    try {
-      if (emailQueue && redis.status === "ready") {
-        await emailQueue.add(
+    if (emailQueue && redis.status === "ready") {
+      emailQueue
+        .add(
           "new-product",
           { productId: product.id },
           {
@@ -163,10 +168,10 @@ export const createProduct = async (req, res) => {
             removeOnComplete: true,
             removeOnFail: false,
           }
-        );
-      }
-    } catch (queueErr) {
-      console.warn("Email queue add skipped:", queueErr.message);
+        )
+        .catch((queueErr) => {
+          console.warn("Email queue add skipped:", queueErr.message);
+        });
     }
 
     await invalidateProductCaches(product?.id, [CategoryId, product?.CategoryId]);
@@ -290,7 +295,7 @@ export const getProductById = async (req, res) => {
     const cachedProduct = await redis.get(cacheKey);
     if (cachedProduct) {
       const parsed = JSON.parse(cachedProduct);
-      fastCacheSet(cacheKey, parsed, 60_000);
+      fastCacheSet(cacheKey, parsed, 600_000);
       return res.status(200).json({
         success: true,
         source: "redis",
@@ -300,8 +305,8 @@ export const getProductById = async (req, res) => {
     }
 
     const product = await getProductByIdService(id);
-    fastCacheSet(cacheKey, product, 60_000);
-    redis.set(cacheKey, JSON.stringify(product), "EX", 300).catch(() => {});
+    fastCacheSet(cacheKey, product, 600_000);
+    redis.set(cacheKey, JSON.stringify(product), "EX", 1800).catch(() => {});
 
     return res.status(200).json({
       success: true,
@@ -336,7 +341,7 @@ export const getAllProducts = async (req, res) => {
     const cachedProducts = await redis.get(cacheKey);
     if (cachedProducts) {
       const parsed = JSON.parse(cachedProducts);
-      fastCacheSet(cacheKey, parsed, 60_000);
+      fastCacheSet(cacheKey, parsed, 600_000);
       return res.status(200).json({
         success: true,
         source: "redis",
@@ -346,8 +351,8 @@ export const getAllProducts = async (req, res) => {
     }
 
     const products = await getAllProductsService();
-    fastCacheSet(cacheKey, products, 60_000);
-    redis.set(cacheKey, JSON.stringify(products), "EX", 60).catch(() => {});
+    fastCacheSet(cacheKey, products, 600_000);
+    redis.set(cacheKey, JSON.stringify(products), "EX", 1800).catch(() => {});
 
     return res.status(200).json({
       success: true,
@@ -371,6 +376,13 @@ export const getStorefrontHome = async (req, res) => {
       return res.status(200).json({ success: true, source: "memory", data: memCached });
     }
 
+    const cachedHome = await redis.get(cacheKey);
+    if (cachedHome) {
+      const parsed = JSON.parse(cachedHome);
+      fastCacheSet(cacheKey, parsed, 600_000);
+      return res.status(200).json({ success: true, source: "redis", data: parsed });
+    }
+
     const [categories, newArrivals, trending, topDiscounted] = await Promise.all([
       getAllCategoriesService(),
       getNewArrivalsService(),
@@ -379,11 +391,12 @@ export const getStorefrontHome = async (req, res) => {
     ]);
 
     const payload = { categories, newArrivals, trending, topDiscounted };
-    fastCacheSet(cacheKey, payload, 60_000);
-    fastCacheSet("categories:all", categories, 120_000);
-    fastCacheSet("products:new-arrivals", newArrivals, 60_000);
-    fastCacheSet("products:trending", trending, 60_000);
-    fastCacheSet("products:top-discounted", topDiscounted, 60_000);
+    fastCacheSet(cacheKey, payload, 600_000);
+    fastCacheSet("categories:all", categories, 600_000);
+    fastCacheSet("products:new-arrivals", newArrivals, 600_000);
+    fastCacheSet("products:trending", trending, 600_000);
+    fastCacheSet("products:top-discounted", topDiscounted, 600_000);
+    redis.set(cacheKey, JSON.stringify(payload), "EX", 1800).catch(() => {});
 
     return res.status(200).json({ success: true, source: "database", data: payload });
   } catch (error) {
@@ -410,7 +423,7 @@ export const getNewArrivals = async (req, res) => {
     const cachedData = await redis.get(cacheKey);
     if (cachedData) {
       const parsed = JSON.parse(cachedData);
-      fastCacheSet(cacheKey, parsed, 60_000);
+      fastCacheSet(cacheKey, parsed, 600_000);
       return res.status(200).json({
         success: true,
         source: "redis",
@@ -420,8 +433,8 @@ export const getNewArrivals = async (req, res) => {
     }
 
     const newArrivals = await getNewArrivalsService();
-    fastCacheSet(cacheKey, newArrivals, 60_000);
-    redis.set(cacheKey, JSON.stringify(newArrivals), "EX", 300).catch(() => {});
+    fastCacheSet(cacheKey, newArrivals, 600_000);
+    redis.set(cacheKey, JSON.stringify(newArrivals), "EX", 1800).catch(() => {});
 
     return res.status(200).json({
       success: true,
@@ -453,7 +466,7 @@ export const getTrendingProducts = async (req, res) => {
     const cachedData = await redis.get(cacheKey);
     if (cachedData) {
       const parsed = JSON.parse(cachedData);
-      fastCacheSet(cacheKey, parsed, 60_000);
+      fastCacheSet(cacheKey, parsed, 600_000);
       return res.status(200).json({
         success: true,
         source: "redis",
@@ -463,8 +476,8 @@ export const getTrendingProducts = async (req, res) => {
     }
 
     const trending = await getTrendingProductsService();
-    fastCacheSet(cacheKey, trending, 60_000);
-    redis.set(cacheKey, JSON.stringify(trending), "EX", 300).catch(() => {});
+    fastCacheSet(cacheKey, trending, 600_000);
+    redis.set(cacheKey, JSON.stringify(trending), "EX", 1800).catch(() => {});
 
     return res.status(200).json({
       success: true,
@@ -496,7 +509,7 @@ export const getTopDiscountedProducts = async (req, res) => {
     const cachedData = await redis.get(cacheKey);
     if (cachedData) {
       const parsed = JSON.parse(cachedData);
-      fastCacheSet(cacheKey, parsed, 60_000);
+      fastCacheSet(cacheKey, parsed, 600_000);
       return res.status(200).json({
         success: true,
         source: "redis",
@@ -506,8 +519,8 @@ export const getTopDiscountedProducts = async (req, res) => {
     }
 
     const topDiscounted = await getTopDiscountedProductsService();
-    fastCacheSet(cacheKey, topDiscounted, 60_000);
-    redis.set(cacheKey, JSON.stringify(topDiscounted), "EX", 300).catch(() => {});
+    fastCacheSet(cacheKey, topDiscounted, 600_000);
+    redis.set(cacheKey, JSON.stringify(topDiscounted), "EX", 1800).catch(() => {});
 
     return res.status(200).json({
       success: true,

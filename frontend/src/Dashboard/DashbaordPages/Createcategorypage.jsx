@@ -4,6 +4,7 @@ import Input from '../../Components/Input';
 import Button from '../../Components/Button';
 import axios from 'axios';
 import { API_BASE, invalidateClientCache } from '../../utils/apiClient';
+import { compressImageToDataUrl } from '../../utils/imageOptimizer';
 import { toast } from 'sonner';
 
 const BACKEND_URL = API_BASE;
@@ -86,23 +87,22 @@ const CreateCategoryPage = () => {
 
     setIsUploading(true);
     try {
-      const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+      const dataUrl = await compressImageToDataUrl(file, { maxDimension: 1200, quality: 0.82 });
 
       const res = await axios.post(
         `${BACKEND_URL}/upload-image`,
         { dataUrl, fileName: file.name },
-        { withCredentials: true }
+        { withCredentials: true, timeout: 30000 }
       );
 
       if (!res.data?.success || !res.data?.url) throw new Error('Upload failed');
       setUploadedUrl(res.data.url);
     } catch (err) {
-      setUploadError(err.response?.data?.message || 'Image upload failed. You can paste an image URL directly instead.');
+      setUploadError(
+        err.code === 'ECONNABORTED'
+          ? 'Image upload timed out. Please try a smaller image.'
+          : err.response?.data?.message || 'Image upload failed. You can paste an image URL directly instead.'
+      );
       setImagePreview(null);
     } finally {
       setIsUploading(false);
@@ -129,6 +129,7 @@ const CreateCategoryPage = () => {
       const payload = { ...formData, categoryImg: uploadedUrl };
       await axios.post(`${BACKEND_URL}/createCategories`, payload, {
         withCredentials: true,
+        timeout: 30000,
       });
       toast.success('Category Created Successfully');
       invalidateClientCache('/storefront/home', '/categories');

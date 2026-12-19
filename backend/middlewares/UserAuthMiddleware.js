@@ -1,6 +1,28 @@
 import jwt from 'jsonwebtoken';
 import prisma from "../config/db.js";
+import { fastCacheGet, fastCacheSet } from "../utils/fastCache.js";
 import { generateAccessToken, setTokenCookies, clearTokenCookies } from "../services/ServiceToken.js";
+
+const getCachedCustomer = async (userId) => {
+  const key = `auth:user:${userId}`;
+  const cached = fastCacheGet(key);
+  if (cached) return cached;
+
+  const customer = await prisma.customer.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      createdAt: true,
+    },
+  });
+  if (customer) {
+    fastCacheSet(key, customer, 120_000);
+  }
+  return customer;
+};
 
 export const AuthMiddleware = async (req, res, next) => {
   try {
@@ -41,16 +63,7 @@ export const AuthMiddleware = async (req, res, next) => {
 
     // If access token is valid, proceed
     if (decoded && !isAccessTokenExpired) {
-      const customer = await prisma.customer.findUnique({
-        where: { id: decoded.id },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-          createdAt: true
-        }
-      });
+      const customer = await getCachedCustomer(decoded.id);
 
       if (!customer) {
         return res.status(401).json({
@@ -86,17 +99,8 @@ export const AuthMiddleware = async (req, res, next) => {
         let refreshDecoded = jwt.verify(refreshToken, process.env.JWT_SECRET);
         console.log(" Refresh token is valid");
 
-        // Get user from database
-        const customer = await prisma.customer.findUnique({
-          where: { id: refreshDecoded.id },
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            role: true,
-            createdAt: true
-          }
-        });
+        // Get user from cache/database
+        const customer = await getCachedCustomer(refreshDecoded.id);
 
         if (!customer) {
           return res.status(401).json({

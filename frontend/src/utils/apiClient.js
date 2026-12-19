@@ -14,6 +14,8 @@ export const API_BASE = isHostedProd
   ? '/api'
   : import.meta.env.VITE_BACKEND_URL || 'http://localhost:8001';
 
+axios.defaults.timeout = 30000;
+
 const responseCache = new Map();
 const inflightRequests = new Map();
 
@@ -21,7 +23,7 @@ const inflightRequests = new Map();
  * Fast REST GET helper with in-flight deduplication and short TTL memory caching.
  * Prevents duplicate parallel calls to the same endpoint across mounted components.
  */
-export const cachedGet = async (path, ttlMs = 60_000) => {
+export const cachedGet = async (path, ttlMs = 120_000) => {
   const url = `${API_BASE}${path}`;
   const cached = responseCache.get(url);
   if (cached && Date.now() < cached.expiresAt) {

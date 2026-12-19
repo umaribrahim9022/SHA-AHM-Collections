@@ -15,6 +15,7 @@ import Input from '../../Components/Input';
 import Button from '../../Components/Button';
 import axios from 'axios';
 import { API_BASE, invalidateClientCache } from '../../utils/apiClient';
+import { compressImageToDataUrl, optimizeImageUrl } from '../../utils/imageOptimizer';
 import { toast } from 'sonner';
 
 const BACKEND_URL = API_BASE;
@@ -331,12 +332,12 @@ const CreateProductsPage = () => {
     }
   };
 
-  const uploadSingleImageUrl = async (file) => {
-    const dataUrl = await readFileAsDataUrl(file);
+  const uploadSingleImageUrl = async (file, maxDimension = 1400) => {
+    const dataUrl = await compressImageToDataUrl(file, { maxDimension, quality: 0.82 });
     const res = await axios.post(
       `${BACKEND_URL}/upload-image`,
       { dataUrl, fileName: file.name },
-      { withCredentials: true }
+      { withCredentials: true, timeout: 30000 }
     );
     if (!res.data?.success || !res.data?.url) {
       throw new Error(res.data?.message || 'Image upload failed');
@@ -351,7 +352,7 @@ const CreateProductsPage = () => {
     }
     setIsUploadingChart(true);
     try {
-      const url = await uploadSingleImageUrl(file);
+      const url = await uploadSingleImageUrl(file, 1800);
       onSuccess(url);
       toast.success('Size chart image uploaded!');
     } catch (err) {
@@ -360,14 +361,6 @@ const CreateProductsPage = () => {
       setIsUploadingChart(false);
     }
   };
-
-  const readFileAsDataUrl = (file) =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
 
   const handleFileChange = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -393,22 +386,17 @@ const CreateProductsPage = () => {
     setUploadError('');
     setIsUploading(true);
     try {
-      const newUrls = [];
-      for (const file of validFiles) {
-        const dataUrl = await readFileAsDataUrl(file);
-        const res = await axios.post(
-          `${BACKEND_URL}/upload-image`,
-          { dataUrl, fileName: file.name },
-          { withCredentials: true }
-        );
-        if (res.data?.success && res.data?.url) {
-          newUrls.push(res.data.url);
-        }
-      }
+      const newUrls = (
+        await Promise.all(validFiles.map((file) => uploadSingleImageUrl(file, 1400)))
+      ).filter(Boolean);
       if (newUrls.length === 0) throw new Error('Upload failed');
       setUploadedImages((prev) => [...prev, ...newUrls].slice(0, 10));
     } catch (err) {
-      setUploadError(err.response?.data?.message || 'Image upload failed. You can paste an image URL directly instead.');
+      setUploadError(
+        err.code === 'ECONNABORTED'
+          ? 'Image upload timed out. Please try a smaller image or check your internet.'
+          : err.response?.data?.message || 'Image upload failed. You can paste an image URL directly instead.'
+      );
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -500,6 +488,7 @@ const CreateProductsPage = () => {
 
       await axios.post(`${BACKEND_URL}/createProduct`, payload, {
         withCredentials: true,
+        timeout: 30000,
       });
       invalidateClientCache();
 
@@ -1165,8 +1154,10 @@ const CreateProductsPage = () => {
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-lg bg-gray-50 border border-gray-200 overflow-hidden shrink-0 flex items-center justify-center p-1">
                             <img
-                              src={p.productImg}
+                              src={optimizeImageUrl(p.productImg, 160)}
                               alt={p.title || p.name}
+                              loading="lazy"
+                              decoding="async"
                               className="max-w-full max-h-full object-contain"
                             />
                           </div>

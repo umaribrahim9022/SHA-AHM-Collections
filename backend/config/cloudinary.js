@@ -34,7 +34,7 @@ export const uploadDataUrlToCloudinary = async (
   const result = await cloudinary.uploader.upload(dataUrl, {
     folder,
     resource_type: "image",
-    transformation: [{ quality: "auto", fetch_format: "webp" }],
+    transformation: [{ width: 1600, crop: "limit", quality: "auto", fetch_format: "webp" }],
   });
 
   return {

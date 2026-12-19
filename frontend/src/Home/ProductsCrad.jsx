@@ -5,6 +5,7 @@ import { addToCart, toggleWishlist } from '../Slice/CartSlice';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { trackAddToCart } from '../utils/analytics';
+import { optimizeImageUrl } from '../utils/imageOptimizer';
 
 
 
@@ -158,7 +159,7 @@ const ProductCard = ({ product, cardStyle = 'standard' }) => {
           </button>
 
           <img
-            src={product.productImg}
+            src={optimizeImageUrl(product.productImg, 500)}
             alt={product.title}
             loading="lazy"
             decoding="async"
