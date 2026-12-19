@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, ImageIcon, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { X, ImageIcon, Upload, Pencil, Trash2, Loader2 } from 'lucide-react';
 import Input from '../../Components/Input';
 import Button from '../../Components/Button';
 import axios from 'axios';
@@ -28,6 +28,10 @@ const CreateCategoryPage = () => {
   // Edit modal
   const [editingCategory, setEditingCategory] = useState(null);
   const [editFormData, setEditFormData] = useState({});
+  const [editImagePreview, setEditImagePreview] = useState(null);
+  const [isEditUploading, setIsEditUploading] = useState(false);
+  const [editUploadError, setEditUploadError] = useState('');
+  const editFileInputRef = useRef(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
 
@@ -106,6 +110,7 @@ const CreateCategoryPage = () => {
       setImagePreview(null);
     } finally {
       setIsUploading(false);
+      if (e.target) e.target.value = '';
     }
   };
 
@@ -165,10 +170,76 @@ const CreateCategoryPage = () => {
       description: cat.description || '',
       CategoryImg: cat.CategoryImg || '',
     });
+    setEditImagePreview(cat.CategoryImg || null);
+    setEditUploadError('');
+    setIsEditUploading(false);
+    if (editFileInputRef.current) editFileInputRef.current.value = '';
+  };
+
+  const closeEditModal = () => {
+    setEditingCategory(null);
+    setEditImagePreview(null);
+    setEditUploadError('');
+    setIsEditUploading(false);
+    if (editFileInputRef.current) editFileInputRef.current.value = '';
+  };
+
+  const handleEditFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setEditUploadError('Please select a valid image file.');
+      if (e.target) e.target.value = '';
+      return;
+    }
+
+    const previousImg = editFormData.CategoryImg || null;
+    setEditUploadError('');
+    setEditImagePreview(URL.createObjectURL(file));
+    setIsEditUploading(true);
+
+    try {
+      const dataUrl = await compressImageToDataUrl(file, { maxDimension: 1200, quality: 0.82 });
+
+      const res = await axios.post(
+        `${BACKEND_URL}/upload-image`,
+        { dataUrl, fileName: file.name },
+        { withCredentials: true, timeout: 30000 }
+      );
+
+      if (!res.data?.success || !res.data?.url) throw new Error('Upload failed');
+      setEditFormData((prev) => ({ ...prev, CategoryImg: res.data.url }));
+      setEditImagePreview(res.data.url);
+      toast.success('Category image uploaded!');
+    } catch (err) {
+      setEditUploadError(
+        err.code === 'ECONNABORTED'
+          ? 'Image upload timed out. Please try a smaller image.'
+          : err.response?.data?.message || 'Image upload failed. You can paste an image URL directly instead.'
+      );
+      setEditImagePreview(previousImg);
+    } finally {
+      setIsEditUploading(false);
+      if (e.target) e.target.value = '';
+    }
+  };
+
+  const removeEditImage = () => {
+    setEditImagePreview(null);
+    setEditFormData((prev) => ({ ...prev, CategoryImg: '' }));
+    setEditUploadError('');
+    if (editFileInputRef.current) editFileInputRef.current.value = '';
   };
 
   const handleEditSubmit = async (e) => {
     e.preventDefault();
+    if (isEditUploading) return;
+    if (!editFormData.CategoryImg) {
+      setEditUploadError('Please upload an image or paste an image URL.');
+      return;
+    }
+
     setIsUpdating(true);
     try {
       const res = await axios.put(`${BACKEND_URL}/categories/${editingCategory.id}`, editFormData, {
@@ -179,7 +250,7 @@ const CreateCategoryPage = () => {
       setCategories((prev) =>
         prev.map((c) => (c.id === editingCategory.id ? res.data.data : c))
       );
-      setEditingCategory(null);
+      closeEditModal();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update category');
     } finally {
@@ -228,23 +299,8 @@ const CreateCategoryPage = () => {
               Category Image
             </label>
 
-            {/* Direct URL input */}
-            <div className="mb-2">
-              <input
-                type="url"
-                placeholder="Or paste an image URL (https://...)"
-                value={uploadedUrl}
-                onChange={(e) => {
-                  setUploadedUrl(e.target.value);
-                  setImagePreview(e.target.value);
-                  setUploadError('');
-                }}
-                className="w-full px-3 py-2 text-xs border border-[#E5E7EB] rounded-lg focus:outline-none focus:border-[#1677ff]"
-              />
-            </div>
-
             {imagePreview ? (
-              <div className="relative w-full h-36 rounded-lg overflow-hidden border border-[#E5E7EB] bg-[#FAFAFA]">
+              <div className="relative w-full h-36 rounded-lg overflow-hidden border border-[#E5E7EB] bg-[#FAFAFA] mb-2">
                 <img
                   src={imagePreview}
                   alt="Category preview"
@@ -258,24 +314,50 @@ const CreateCategoryPage = () => {
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={removeImage}
-                  className="absolute top-2 right-2 bg-white rounded-full p-1.5 shadow-md text-[#6B7280] hover:text-[#DC2626]"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="absolute top-2 right-2 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploading}
+                    className="bg-white rounded-full px-2.5 py-1 shadow-md text-[11px] font-semibold text-[#111827] hover:text-[#1677ff] flex items-center gap-1 disabled:opacity-50"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Change Picture
+                  </button>
+                  <button
+                    type="button"
+                    onClick={removeImage}
+                    className="bg-white rounded-full p-1.5 shadow-md text-[#6B7280] hover:text-[#DC2626]"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ) : (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full h-28 border-2 border-dashed border-[#E5E7EB] rounded-lg flex flex-col items-center justify-center gap-1 text-[#6B7280] hover:border-[#1677ff] hover:text-[#1677ff] transition-colors cursor-pointer bg-[#FAF9F6]"
+                className="w-full h-28 mb-2 border-2 border-dashed border-[#E5E7EB] rounded-lg flex flex-col items-center justify-center gap-1 text-[#6B7280] hover:border-[#1677ff] hover:text-[#1677ff] transition-colors cursor-pointer bg-[#FAF9F6]"
               >
                 <ImageIcon className="w-5 h-5" />
                 <span className="text-xs font-semibold">Click to upload category banner</span>
               </button>
             )}
+
+            {/* Direct URL input */}
+            <div>
+              <input
+                type="url"
+                placeholder="Or paste an image URL (https://...)"
+                value={uploadedUrl}
+                onChange={(e) => {
+                  setUploadedUrl(e.target.value);
+                  setImagePreview(e.target.value);
+                  setUploadError('');
+                }}
+                className="w-full px-3 py-2 text-xs border border-[#E5E7EB] rounded-lg focus:outline-none focus:border-[#1677ff]"
+              />
+            </div>
 
             <input
               ref={fileInputRef}
@@ -398,10 +480,10 @@ const CreateCategoryPage = () => {
       {/* ─── EDIT CATEGORY MODAL ─────────────────────────────────────────── */}
       {editingCategory && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-base font-bold text-gray-900">Edit Category</h3>
-              <button onClick={() => setEditingCategory(null)} className="text-gray-400 hover:text-gray-600">
+              <button onClick={closeEditModal} className="text-gray-400 hover:text-gray-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -430,30 +512,95 @@ const CreateCategoryPage = () => {
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">Image URL</label>
+                <label className="block font-semibold mb-1.5">Category Image</label>
+
+                {editImagePreview ? (
+                  <div className="relative w-full h-36 rounded-lg overflow-hidden border border-[#E5E7EB] bg-[#FAFAFA] mb-2">
+                    <img
+                      src={editImagePreview}
+                      alt="Category preview"
+                      className="w-full h-full object-contain"
+                    />
+
+                    {isEditUploading && (
+                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center gap-2">
+                        <Loader2 className="w-5 h-5 text-white animate-spin" />
+                        <span className="text-white text-xs font-semibold">Uploading…</span>
+                      </div>
+                    )}
+
+                    <div className="absolute top-2 right-2 flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => editFileInputRef.current?.click()}
+                        disabled={isEditUploading}
+                        className="bg-white rounded-full px-2.5 py-1 shadow-md text-[11px] font-semibold text-[#111827] hover:text-[#1677ff] flex items-center gap-1 disabled:opacity-50"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        Change Picture
+                      </button>
+                      <button
+                        type="button"
+                        onClick={removeEditImage}
+                        disabled={isEditUploading}
+                        className="bg-white rounded-full p-1.5 shadow-md text-[#6B7280] hover:text-[#DC2626] disabled:opacity-50"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => editFileInputRef.current?.click()}
+                    disabled={isEditUploading}
+                    className="w-full h-28 mb-2 border-2 border-dashed border-[#E5E7EB] rounded-lg flex flex-col items-center justify-center gap-1 text-[#6B7280] hover:border-[#1677ff] hover:text-[#1677ff] transition-colors cursor-pointer bg-[#FAF9F6] disabled:opacity-50"
+                  >
+                    <Upload className="w-5 h-5" />
+                    <span className="text-xs font-semibold">Click to upload category image — WebP/JPG/PNG</span>
+                  </button>
+                )}
+
+                <input
+                  ref={editFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleEditFileChange}
+                />
+
                 <input
                   type="url"
-                  value={editFormData.CategoryImg}
-                  onChange={(e) => setEditFormData({ ...editFormData, CategoryImg: e.target.value })}
+                  placeholder="Or paste an image URL (https://...)"
+                  value={editFormData.CategoryImg || ''}
+                  onChange={(e) => {
+                    const url = e.target.value;
+                    setEditFormData((prev) => ({ ...prev, CategoryImg: url }));
+                    setEditImagePreview(url || null);
+                    setEditUploadError('');
+                  }}
                   className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"
-                  required
                 />
+
+                {editUploadError && (
+                  <p className="mt-1 text-xs text-red-500">{editUploadError}</p>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t">
                 <button
                   type="button"
-                  onClick={() => setEditingCategory(null)}
+                  onClick={closeEditModal}
                   className="px-4 py-2 border rounded-lg text-gray-700 hover:bg-gray-100"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={isUpdating}
+                  disabled={isUpdating || isEditUploading || !editFormData.CategoryImg}
                   className="px-4 py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {isUpdating ? 'Saving...' : 'Save Changes'}
+                  {isEditUploading ? 'Uploading image...' : isUpdating ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>

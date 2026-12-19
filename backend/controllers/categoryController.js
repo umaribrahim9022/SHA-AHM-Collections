@@ -21,6 +21,7 @@ export const createCategory = async (req, res) => {
 
     const category = await createCategoryService(name, description, categoryImg);
     fastCacheInvalidate();
+    await redis.del("categories:all", "storefront:home").catch(() => {});
 
     return res.status(201).json({ message: "Category created successfully.", category });
   } catch (error) {
@@ -179,9 +180,9 @@ export const updateCategory = async (req, res) => {
     const updated = await updateCategoryService(id, req.body);
     fastCacheInvalidate();
 
-    try {
-      await redis.del("categories:all");
-    } catch {}
+    await redis
+      .del("categories:all", "storefront:home", `category:products:${id}`, `products:category:${id}`)
+      .catch(() => {});
 
     return res.status(200).json({
       success: true,
@@ -204,9 +205,9 @@ export const deleteCategory = async (req, res) => {
     const deleted = await deleteCategoryService(id);
     fastCacheInvalidate();
 
-    try {
-      await redis.del("categories:all");
-    } catch {}
+    await redis
+      .del("categories:all", "storefront:home", `category:products:${id}`, `products:category:${id}`)
+      .catch(() => {});
 
     return res.status(200).json({
       success: true,
