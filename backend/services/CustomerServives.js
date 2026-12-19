@@ -760,6 +760,27 @@ export const toggleWishlistService = async (customerId, productId) => {
 };
 
 
+const PRODUCT_CARD_SELECT = {
+  id: true,
+  name: true,
+  title: true,
+  price: true,
+  Discount: true,
+  stock: true,
+  productImg: true,
+  description: true,
+  isTrending: true,
+  sizePricing: true,
+  CategoryId: true,
+  createdAt: true,
+  category: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+};
+
 export const getNewArrivalsService = async () => {
   try {
     const products = await prisma.products.findMany({
@@ -767,14 +788,7 @@ export const getNewArrivalsService = async () => {
       orderBy: {
         createdAt: 'desc',
       },
-      include: {
-        category: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-      },
+      select: PRODUCT_CARD_SELECT,
     });
     return products;
   } catch (error) {
@@ -814,14 +828,7 @@ export const getTrendingProductsService = async () => {
       where: { isTrending: true },
       take: 6,
       orderBy: { createdAt: 'desc' },
-      include: {
-        category: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-      },
+      select: PRODUCT_CARD_SELECT,
     });
 
     if (adminTrending.length >= 6) {
@@ -842,14 +849,7 @@ export const getTrendingProductsService = async () => {
           _count: 'desc',
         },
       },
-      include: {
-        category: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-      },
+      select: PRODUCT_CARD_SELECT,
     });
 
     return [...adminTrending, ...fallbackProducts];
@@ -866,14 +866,7 @@ export const getTopDiscountedProductsService = async () => {
       orderBy: {
         Discount: 'desc',
       },
-      include: {
-        category: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-      },
+      select: PRODUCT_CARD_SELECT,
     });
 
     const formattedProducts = products.map((product) => {

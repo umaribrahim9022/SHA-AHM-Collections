@@ -104,15 +104,33 @@ const BridalScrollShowcase = () => {
   }, []);
 
   // Pure HTML5 Canvas: drifting light-brown cinematic smoke plumes + golden dust particles
+  // Disabled on mobile viewports & reduced-motion devices to keep scrolling butter-smooth
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    if (typeof window !== 'undefined') {
+      const isMobile = window.innerWidth < 768;
+      const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (isMobile || prefersReduced) return;
+    }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     let animId = null;
+    let isVisible = false;
     let width = (canvas.width = canvas.offsetWidth);
     let height = (canvas.height = canvas.offsetHeight);
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined' && sectionRef.current
+        ? new IntersectionObserver(
+            (entries) => {
+              isVisible = Boolean(entries[0]?.isIntersecting);
+            },
+            { threshold: 0 }
+          )
+        : null;
+    if (observer && sectionRef.current) observer.observe(sectionRef.current);
 
     const handleResize = () => {
       width = canvas.width = canvas.offsetWidth;
@@ -143,6 +161,10 @@ const BridalScrollShowcase = () => {
 
     let t = 0;
     const draw = () => {
+      if (observer && !isVisible) {
+        animId = requestAnimationFrame(draw);
+        return;
+      }
       t += 0.01;
       ctx.clearRect(0, 0, width, height);
 
@@ -188,6 +210,7 @@ const BridalScrollShowcase = () => {
     animId = requestAnimationFrame(draw);
 
     return () => {
+      if (observer) observer.disconnect();
       window.removeEventListener('resize', handleResize);
       if (animId) cancelAnimationFrame(animId);
     };
@@ -290,6 +313,8 @@ const BridalScrollShowcase = () => {
             <img
               src={CHOLI_IMG}
               alt="Layer One - The Choli"
+              loading="lazy"
+              decoding="async"
               style={{
                 opacity: choliIn * (1 - completeIn),
                 zIndex: 20,
@@ -302,6 +327,8 @@ const BridalScrollShowcase = () => {
             <img
               src={SKIRT_IMG}
               alt="Layer Two - The Lehenga Skirt"
+              loading="lazy"
+              decoding="async"
               style={{
                 opacity: skirtIn * (1 - completeIn),
                 zIndex: 15,
@@ -315,6 +342,8 @@ const BridalScrollShowcase = () => {
             <img
               src={COMPLETE_IMG}
               alt="Layer Three - Complete Bridal Set with Dupatta"
+              loading="lazy"
+              decoding="async"
               style={{
                 opacity: completeIn,
                 zIndex: 25,

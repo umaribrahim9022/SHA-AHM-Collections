@@ -123,3 +123,4 @@ export const optimizeImageUrl = (url, width = 500) => {
 
   return trimmed;
 };
+

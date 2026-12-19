@@ -7,12 +7,23 @@ import { initAnalytics } from './utils/analytics.js'
 import './index.css'
 import App from './App.jsx'
 
-initAnalytics();
 setupAuthInterceptor(() => {
   store.dispatch(clearCredentials());
 });
 
 if (typeof window !== 'undefined') {
+  const scheduleAnalytics = () => {
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(() => initAnalytics(), { timeout: 3000 });
+    } else {
+      window.setTimeout(() => initAnalytics(), 2000);
+    }
+  };
+  if (document.readyState === 'complete') {
+    scheduleAnalytics();
+  } else {
+    window.addEventListener('load', scheduleAnalytics, { once: true });
+  }
   document.documentElement.classList.remove('dark');
   localStorage.removeItem('shaahm-theme');
 

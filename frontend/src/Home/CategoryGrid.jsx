@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight, Eye, Loader2, Sparkles, X } from 'lucide-reac
 import { useNavigate, Link } from 'react-router-dom';
 import ProductCard from './ProductsCrad';
 import { cachedGet } from '../utils/apiClient';
+import { optimizeImageUrl } from '../utils/imageOptimizer';
 
 const MONOGRAM_THEMES = [
   'from-[#5c4028] via-[#382618] to-[#1c1817]',
@@ -141,9 +142,10 @@ const CategoryGrid = ({ initialCategories = [] }) => {
     if (hasRealImg) {
       return (
         <img
-          src={resolvedImg}
+          src={optimizeImageUrl(resolvedImg, 700)}
           alt={catName}
           loading="lazy"
+          decoding="async"
           onError={() => setFailedImgIds((prev) => ({ ...prev, [catId]: true }))}
           className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${
             isActive

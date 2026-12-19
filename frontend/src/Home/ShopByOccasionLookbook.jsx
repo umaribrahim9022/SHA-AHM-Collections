@@ -16,6 +16,7 @@ import {
   Shirt,
 } from 'lucide-react';
 import { addToCart, toggleWishlist } from '../Slice/CartSlice';
+import { optimizeImageUrl } from '../utils/imageOptimizer';
 
 export const OCCASION_LOOKS = [
   {
@@ -262,8 +263,10 @@ const ShopByOccasionLookbook = ({ products = [], categories = [] }) => {
         {/* Dedicated Visual Editorial Banner */}
         <div className="lg:col-span-5 relative rounded-3xl overflow-hidden min-h-[340px] sm:min-h-[420px] flex flex-col justify-between p-4 sm:p-8 text-white shadow-xl group">
           <img
-            src={bannerImage}
+            src={optimizeImageUrl(bannerImage, 900)}
             alt={activeOccasion.name}
+            loading="lazy"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
           />
           <div className={`absolute inset-0 bg-gradient-to-t ${activeOccasion.accentGradient}`} />
@@ -365,8 +368,12 @@ const ShopByOccasionLookbook = ({ products = [], categories = [] }) => {
                     {/* Look Image + Hotspot Tag */}
                     <div className="relative aspect-[3/4] bg-gray-50 overflow-hidden">
                       <img
-                        src={prod.productImg}
+                        src={optimizeImageUrl(prod.productImg, 500)}
                         alt={prod.title || prod.name}
+                        width={360}
+                        height={480}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                       />
 

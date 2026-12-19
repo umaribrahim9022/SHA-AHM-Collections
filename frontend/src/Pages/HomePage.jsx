@@ -1,21 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { cachedGet, primeCache } from '../utils/apiClient';
 import Navbar from '../Home/NavBar';
 import Hero from '../Home/Hero';
-import BridalScrollShowcase from '../Home/BridalScrollShowcase';
 import FashionMarquee from '../Home/FashionMarquee';
 import FeatureBar from '../Home/FeatureBar';
 import CategoryGrid from '../Home/CategoryGrid';
 import ProductCard from '../Home/ProductsCrad';
-import PromoBanners from '../Home/PromoBanners';
-import Footer from '../Home/Footer';
-import DiscountPopup from '../Home/DiscountPopup';
-import HugeDiscountsSection from '../Home/HugeDiscountsSection';
-import ChatBotModal from '../Home/ChatModal';
 import GridViewToggle from '../Home/GridViewToggle';
 import { getGridColsClass } from '../Home/sortUtils';
 import { getRecentlyViewed } from '../utils/recentlyViewed';
-import ShopByOccasionLookbook from '../Home/ShopByOccasionLookbook';
+
+const BridalScrollShowcase = lazy(() => import('../Home/BridalScrollShowcase'));
+const ShopByOccasionLookbook = lazy(() => import('../Home/ShopByOccasionLookbook'));
+const HugeDiscountsSection = lazy(() => import('../Home/HugeDiscountsSection'));
+const PromoBanners = lazy(() => import('../Home/PromoBanners'));
+const Footer = lazy(() => import('../Home/Footer'));
+const DiscountPopup = lazy(() => import('../Home/DiscountPopup'));
+const ChatBotModal = lazy(() => import('../Home/ChatModal'));
 
 
 const HomePage = () => {
@@ -71,20 +72,26 @@ const HomePage = () => {
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-white text-gray-900 font-sans antialiased">
-      <ChatBotModal/>
-      <DiscountPopup />
+      <Suspense fallback={null}>
+        <ChatBotModal />
+        <DiscountPopup />
+      </Suspense>
       <Navbar />
 
       <main>
         <Hero />
-        <BridalScrollShowcase />
+        <Suspense fallback={<div className="h-[60vh] bg-[#f7ece4]" />}>
+          <BridalScrollShowcase />
+        </Suspense>
         <FashionMarquee />
         <FeatureBar />
         <CategoryGrid initialCategories={categories} />
-        <ShopByOccasionLookbook
-          products={[...newArrivals, ...bestSellers, ...discountedProducts]}
-          categories={categories}
-        />
+        <Suspense fallback={null}>
+          <ShopByOccasionLookbook
+            products={[...newArrivals, ...bestSellers, ...discountedProducts]}
+            categories={categories}
+          />
+        </Suspense>
 
         {/* Section: New Arrivals (Horizontal Scroll) */}
         <section id="new-arrivals" className="py-8 sm:py-12 w-full px-4 sm:px-6 lg:px-10 overflow-hidden">
@@ -103,7 +110,9 @@ const HomePage = () => {
         </section>
 
         {/* Section: Huge Discounts (Receives parent products data) */}
-        <HugeDiscountsSection productsData={discountedProducts} />
+        <Suspense fallback={null}>
+          <HugeDiscountsSection productsData={discountedProducts} />
+        </Suspense>
 
         {/* Section: Mega Discounts (Left-to-Right Marquee) */}
         {discountedProducts.length > 0 && (() => {
@@ -177,10 +186,14 @@ const HomePage = () => {
           </section>
         )}
 
-        <PromoBanners />
+        <Suspense fallback={null}>
+          <PromoBanners />
+        </Suspense>
       </main>
 
-      <Footer />
+      <Suspense fallback={null}>
+        <Footer />
+      </Suspense>
     </div>
   );
 };

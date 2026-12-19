@@ -240,6 +240,11 @@ const Hero = () => {
                       <img
                         src={dress.src}
                         alt={dress.label}
+                        width={215}
+                        height={280}
+                        loading={idx === 0 ? 'eager' : 'lazy'}
+                        fetchPriority={idx === 0 ? 'high' : 'low'}
+                        decoding="async"
                         draggable={false}
                         className="h-full w-auto object-contain drop-shadow-2xl pointer-events-none transition-transform duration-500 group-hover:scale-105"
                       />

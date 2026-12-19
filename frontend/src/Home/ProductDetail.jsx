@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { cachedGet, freshGet, API_BASE } from '../utils/apiClient';
+import { optimizeImageUrl } from '../utils/imageOptimizer';
 import { trackViewContent, trackAddToCart } from '../utils/analytics';
 import { addRecentlyViewed, getRecentlyViewed } from '../utils/recentlyViewed';
 import {
@@ -669,8 +670,12 @@ const ProductDetail = () => {
               </button>
 
               <img
-                src={selectedImage || product.productImg}
+                src={optimizeImageUrl(selectedImage || product.productImg, 900)}
                 alt={product.title || product.name}
+                width={800}
+                height={800}
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-full object-contain transition-transform duration-300 hover:scale-105"
               />
             </div>
@@ -690,8 +695,12 @@ const ProductDetail = () => {
                       }`}
                     >
                       <img
-                        src={imgUrl}
+                        src={optimizeImageUrl(imgUrl, 160)}
                         alt={`${product.title || product.name} ${idx + 1}`}
+                        width={64}
+                        height={64}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover"
                       />
                     </button>
@@ -1209,6 +1218,8 @@ const ProductDetail = () => {
                       <img
                         src={resolvedSizeChartImg}
                         alt="Size Chart and Measurement Guide"
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-auto object-contain"
                       />
                     </div>
@@ -1259,8 +1270,12 @@ const ProductDetail = () => {
                     >
                       <div className="w-20 h-20 rounded-xl bg-gray-50 overflow-hidden shrink-0 border border-gray-100">
                         <img
-                          src={item.productImg}
+                          src={optimizeImageUrl(item.productImg, 200)}
                           alt={item.title || item.name}
+                          width={80}
+                          height={80}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       </div>
@@ -1408,6 +1423,8 @@ const ProductDetail = () => {
                     <img
                       src={resolvedSizeChartImg}
                       alt="Size Chart Measurement Guide"
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-auto object-contain"
                     />
                   </div>
