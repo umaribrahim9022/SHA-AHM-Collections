@@ -154,3 +154,4 @@ export const detectPresetKeyFromSizes = (sizeEntries, catName = '', title = '') 
   }
   return getPresetKeyForCategory(catName, title);
 };
+
