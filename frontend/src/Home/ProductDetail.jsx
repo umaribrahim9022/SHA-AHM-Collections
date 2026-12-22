@@ -20,7 +20,6 @@ import {
   Share2,
   Sparkles,
   Ruler,
-  Scissors,
   X,
   Check,
   History,
@@ -33,75 +32,23 @@ import { useDispatch, useSelector } from 'react-redux';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { addToCart, toggleWishlist } from '../Slice/CartSlice';
+import {
+  UNDERGARMENT_SIZES,
+  CLOTHING_SIZES,
+  SILICON_SIZE_TIERS,
+  UNDERGARMENT_SIZE_CHART_ROWS,
+  CLOTHING_SIZE_CHART_ROWS,
+  SILICON_SIZE_CHART_ROWS,
+  DEFAULT_CARE_INSTRUCTIONS,
+  isUndergarmentCategory,
+  isSiliconCategory,
+  hasCustomSizePricing as checkCustomSizePricing,
+  hasPerSizeStock as checkPerSizeStock,
+} from '../utils/sizeOptions';
 import Navbar from './NavBar';
 import Footer from './Footer';
 import CartDrawer from './Cartdrawer';
 import ProductCard from './ProductsCrad';
-
-const STITCHING_OPTIONS = [
-  { id: 'Stitched', label: 'Stitched (Ready to Wear)', subtitle: 'Select your standard size' },
-  { id: 'Unstitched', label: 'Unstitched Fabric', subtitle: '3-Piece / Fabric set' },
-  { id: 'Custom Stitched', label: 'Custom Stitched', subtitle: 'Tailored to your measurements' },
-];
-
-const SIZE_OPTIONS = [
-  { code: 'XS', label: 'XS', hint: 'Chest 34"' },
-  { code: 'S', label: 'S', hint: 'Chest 36"' },
-  { code: 'M', label: 'M', hint: 'Chest 38"' },
-  { code: 'L', label: 'L', hint: 'Chest 41"' },
-  { code: 'XL', label: 'XL', hint: 'Chest 44"' },
-  { code: 'Free Size', label: 'Free Size', hint: 'Fits S to L' },
-];
-
-const SIZE_CHART_ROWS = [
-  { size: 'XS', chest: '34"', waist: '28"', hip: '36"', shoulder: '13.5"', shirtLength: '38"', trouserLength: '37"' },
-  { size: 'S', chest: '36"', waist: '30"', hip: '38"', shoulder: '14"', shirtLength: '39"', trouserLength: '38"' },
-  { size: 'M', chest: '38"', waist: '32"', hip: '40"', shoulder: '14.5"', shirtLength: '40"', trouserLength: '38.5"' },
-  { size: 'L', chest: '41"', waist: '35"', hip: '43"', shoulder: '15"', shirtLength: '41"', trouserLength: '39"' },
-  { size: 'XL', chest: '44"', waist: '38"', hip: '46"', shoulder: '16"', shirtLength: '42"', trouserLength: '39.5"' },
-  { size: 'Free Size', chest: '36" – 41"', waist: '30" – 35"', hip: '38" – 43"', shoulder: '14.5" – 15"', shirtLength: '40" – 41"', trouserLength: '38.5"' },
-];
-
-const SILICON_SIZE_OPTIONS = [
-  {
-    code: 'Small',
-    label: 'Small',
-    hint: 'Sizes 2–4 (150g–250g)',
-    originalPrice: 12000,
-    finalPrice: 10000,
-    discountBadge: '17% OFF',
-  },
-  {
-    code: 'Medium',
-    label: 'Medium',
-    hint: 'Sizes 5–8 (300g–600g)',
-    originalPrice: 15000,
-    finalPrice: 12000,
-    discountBadge: '20% OFF',
-  },
-  {
-    code: 'Large',
-    label: 'Large',
-    hint: 'Sizes 9–12 (700g–1000g)',
-    originalPrice: 18000,
-    finalPrice: 15000,
-    discountBadge: '17% OFF',
-  },
-];
-
-const SILICON_SIZE_CHART_ROWS = [
-  { size: '2', group: 'Small', braSizes: '30B, 32A, 34AA', weight: '150g', height: '11.5', width: '13.5', depth: '3' },
-  { size: '3', group: 'Small', braSizes: '30C, 32B, 34A, 36AA', weight: '200g', height: '12', width: '14', depth: '3.5' },
-  { size: '4', group: 'Small', braSizes: '30D, 32C, 34B, 36A', weight: '250g', height: '12.5', width: '14.5', depth: '3.5' },
-  { size: '5', group: 'Medium', braSizes: '30DD, 32D, 34C, 36B, 38A', weight: '300g', height: '13', width: '15', depth: '4.5' },
-  { size: '6', group: 'Medium', braSizes: '30E, 32DD, 34D, 36C, 38B', weight: '400g', height: '13.5', width: '15.5', depth: '5.5' },
-  { size: '7', group: 'Medium', braSizes: '30F, 32E, 34DD, 36D, 38C', weight: '500g', height: '14.5', width: '17', depth: '6.5' },
-  { size: '8', group: 'Medium', braSizes: '30FF, 32F, 34E, 36DD, 38D', weight: '600g', height: '15', width: '17.5', depth: '7' },
-  { size: '9', group: 'Large', braSizes: '32FF, 34F, 36E, 38DD, 40D', weight: '700g', height: '16', width: '17.5', depth: '7.5' },
-  { size: '10', group: 'Large', braSizes: '32G, 34FF, 36F, 38E, 40DD', weight: '800g', height: '16', width: '18', depth: '8' },
-  { size: '11', group: 'Large', braSizes: '34G, 36FF, 38F, 40E, 42DD', weight: '900g', height: '17', width: '18', depth: '8.5' },
-  { size: '12', group: 'Large', braSizes: '36G, 38FF, 40F, 42E, 44DD', weight: '1000g', height: '17.5', width: '18.5', depth: '9' },
-];
 
 const COMPLEMENTARY_KEYWORDS = [
   'dupatta',
@@ -169,10 +116,8 @@ const ProductDetail = () => {
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
 
-  // Stitching & Size Guide State
-  const [stitchingType, setStitchingType] = useState('Stitched');
-  const [selectedSize, setSelectedSize] = useState('M');
-  const [customNotes, setCustomNotes] = useState('');
+  // Size Selection & Size Guide State
+  const [selectedSize, setSelectedSize] = useState('');
   const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
 
   // Back-in-Stock Alert State
@@ -189,8 +134,95 @@ const ProductDetail = () => {
   const activeProductId = product?.id || product?._id || id;
   const isWishlisted = wishlistItems.some((item) => (item.id || item._id) === activeProductId);
   const stockCount = typeof product?.stock === 'number' ? product.stock : Number(product?.stock ?? 100);
-  const isOutOfStock = Boolean(product) && stockCount <= 0;
-  const isLowStock = Boolean(product) && !isOutOfStock && stockCount <= 3;
+
+  // Resolve sizes, stock, and pricing metadata early for handlers & rendering
+  const categoryName = product?.category?.name || product?.categoryName || '';
+  const productTitleStr = product?.title || product?.name || '';
+  const isSiliconProduct = Boolean(product) && isSiliconCategory(categoryName, productTitleStr);
+  const isUndergarmentProduct = Boolean(product) && !isSiliconProduct && isUndergarmentCategory(categoryName, productTitleStr);
+  const savedSizeEntries = Array.isArray(product?.sizePricing) ? product.sizePricing : [];
+  const hasCustomSizePricing = checkCustomSizePricing(savedSizeEntries);
+  const hasSizeStock = checkPerSizeStock(savedSizeEntries);
+
+  const resolvedSizes = (() => {
+    if (!product) return [];
+    if (savedSizeEntries.length > 0) {
+      return savedSizeEntries.map((tier) => {
+        const orig = Number(tier?.originalPrice) || 0;
+        const fin = Number(tier?.finalPrice) || orig;
+        const offPct = orig > fin && orig > 0 ? Math.round(((orig - fin) / orig) * 100) : 0;
+        const parsedStock =
+          tier?.stock !== undefined && tier?.stock !== null && tier?.stock !== ''
+            ? Math.max(0, Math.floor(Number(tier.stock) || 0))
+            : null;
+        return {
+          code: String(tier?.code || tier?.label || '').trim(),
+          label: String(tier?.label || tier?.code || '').trim(),
+          hint: tier?.hint || '',
+          stock: parsedStock,
+          originalPrice: orig,
+          finalPrice: fin,
+          discountBadge: offPct > 0 ? `${offPct}% OFF` : null,
+        };
+      });
+    }
+    if (isSiliconProduct) {
+      return SILICON_SIZE_TIERS.map((tier) => {
+        const offPct =
+          tier.originalPrice > tier.finalPrice
+            ? Math.round(((tier.originalPrice - tier.finalPrice) / tier.originalPrice) * 100)
+            : 0;
+        return {
+          ...tier,
+          stock: null,
+          discountBadge: offPct > 0 ? `${offPct}% OFF` : null,
+        };
+      });
+    }
+    if (isUndergarmentProduct) {
+      return UNDERGARMENT_SIZES.map((s) => ({
+        ...s,
+        stock: null,
+        originalPrice: 0,
+        finalPrice: 0,
+        discountBadge: null,
+      }));
+    }
+    return CLOTHING_SIZES.map((s) => ({
+      ...s,
+      stock: null,
+      originalPrice: 0,
+      finalPrice: 0,
+      discountBadge: null,
+    }));
+  })();
+
+  const isSizeAvailable = (sz) => {
+    if (!sz) return false;
+    return sz.stock === null || sz.stock === undefined ? stockCount > 0 : Number(sz.stock) > 0;
+  };
+
+  const activeSizeObj = (() => {
+    if (resolvedSizes.length === 0) return null;
+    const matched = resolvedSizes.find(
+      (s) => s.code.toLowerCase() === String(selectedSize || '').toLowerCase()
+    );
+    if (matched && isSizeAvailable(matched)) return matched;
+    const firstAvailable = resolvedSizes.find(isSizeAvailable);
+    return firstAvailable || matched || resolvedSizes[0];
+  })();
+
+  const activeSizeStock =
+    activeSizeObj && activeSizeObj.stock !== null && activeSizeObj.stock !== undefined
+      ? Number(activeSizeObj.stock)
+      : stockCount;
+
+  const allSizesOutOfStock = hasSizeStock
+    ? resolvedSizes.length > 0 && resolvedSizes.every((s) => Number(s.stock ?? 0) <= 0)
+    : stockCount <= 0;
+
+  const isOutOfStock = Boolean(product) && (stockCount <= 0 || allSizesOutOfStock);
+  const isLowStock = Boolean(product) && !isOutOfStock && activeSizeStock > 0 && activeSizeStock <= 3;
 
   // Render-time sync when authUser or route id changes (avoids cascading effect renders)
   const [prevAuthKey, setPrevAuthKey] = useState(`${authUser?.email || ''}:${authUser?.phone || ''}`);
@@ -379,13 +411,27 @@ const ProductDetail = () => {
 
   const handleQuantityChange = (type) => {
     if (type === 'increase') {
-      if (stockCount > 0 && quantity >= stockCount) {
-        toast.info(`Only ${stockCount} piece${stockCount === 1 ? '' : 's'} available in stock.`);
+      if (activeSizeStock > 0 && quantity >= activeSizeStock) {
+        const sizeNote = activeSizeObj?.label ? ` in size ${activeSizeObj.label}` : '';
+        toast.info(`Only ${activeSizeStock} piece${activeSizeStock === 1 ? '' : 's'} available${sizeNote}.`);
         return;
       }
       setQuantity((prev) => prev + 1);
     } else if (type === 'decrease' && quantity > 1) {
       setQuantity((prev) => prev - 1);
+    }
+  };
+
+  const handleSelectSize = (szObj) => {
+    if (!szObj || !isSizeAvailable(szObj)) {
+      toast.error(`Size ${szObj?.label || ''} is currently out of stock.`);
+      return;
+    }
+    setSelectedSize(szObj.code);
+    const szMax =
+      szObj.stock !== null && szObj.stock !== undefined ? Number(szObj.stock) : stockCount;
+    if (szMax > 0 && quantity > szMax) {
+      setQuantity(szMax);
     }
   };
 
@@ -421,42 +467,10 @@ const ProductDetail = () => {
   let displayPrice = 0;
   let originalPrice = null;
   let discountBadge = null;
-  let categoryName = '';
-  let isSiliconProduct = false;
-  let hasCustomSizePricing = false;
-  let resolvedSizeTiers = SILICON_SIZE_OPTIONS;
-  let activeSiliconSize = SILICON_SIZE_OPTIONS[0];
   let resolvedSizeChartImg = '/products/silicon-size-chart.webp';
-  let resolvedCareLines = [
-    'Daily Cleaning: Wash gently with mild lukewarm soapy water and pat dry with a soft towel.',
-    'Compatible Fit: Designed for mastectomy pocket bras and supportive everyday bras.',
-    'Safe Storage: Store inside the provided cradle box when not in use to keep its natural contour intact.',
-    'Precaution: Keep away from sharp objects, pins, and direct heat.',
-  ];
+  let resolvedCareLines = DEFAULT_CARE_INSTRUCTIONS.split(/\r?\n/).filter(Boolean);
 
   if (product) {
-    categoryName = product.category?.name || product.categoryName || '';
-    isSiliconProduct =
-      categoryName.toLowerCase().includes('silicon') ||
-      (product.title || product.name || '').toLowerCase().includes('silicone breast form');
-
-    if (Array.isArray(product.sizePricing) && product.sizePricing.length > 0) {
-      hasCustomSizePricing = true;
-      resolvedSizeTiers = product.sizePricing.map((tier) => {
-        const orig = Number(tier.originalPrice) || 0;
-        const fin = Number(tier.finalPrice) || orig;
-        const offPct = orig > fin && orig > 0 ? Math.round(((orig - fin) / orig) * 100) : 0;
-        return {
-          code: tier.code || tier.label,
-          label: tier.label || tier.code,
-          hint: tier.hint || '',
-          originalPrice: orig,
-          finalPrice: fin,
-          discountBadge: offPct > 0 ? `${offPct}% OFF` : null,
-        };
-      });
-    }
-
     if (product.sizeChartImg) {
       resolvedSizeChartImg = product.sizeChartImg;
     }
@@ -469,14 +483,13 @@ const ProductDetail = () => {
     }
 
     if (hasCustomSizePricing || isSiliconProduct) {
-      activeSiliconSize =
-        resolvedSizeTiers.find((s) => s.code === selectedSize) || resolvedSizeTiers[0];
-      displayPrice = Number(activeSiliconSize.finalPrice).toFixed(2);
+      const pricedTier = activeSizeObj || resolvedSizes[0];
+      displayPrice = Number(pricedTier?.finalPrice || product.price || 0).toFixed(2);
       originalPrice =
-        activeSiliconSize.originalPrice > activeSiliconSize.finalPrice
-          ? activeSiliconSize.originalPrice
+        pricedTier && pricedTier.originalPrice > pricedTier.finalPrice
+          ? pricedTier.originalPrice
           : null;
-      discountBadge = activeSiliconSize.discountBadge;
+      discountBadge = pricedTier?.discountBadge || null;
     } else {
       const discountPercent = product.Discount
         ? Number(product.Discount)
@@ -501,26 +514,17 @@ const ProductDetail = () => {
 
   // Build clean variant label stored on cart item & orderItem.variant
   const getSelectedVariantLabel = () => {
-    if (hasCustomSizePricing || isSiliconProduct) {
-      return `Size: ${activeSiliconSize.label}`;
-    }
-    if (stitchingType === 'Unstitched') {
-      return 'Unstitched';
-    }
-    if (stitchingType === 'Custom Stitched') {
-      const note = customNotes.trim();
-      return note ? `Custom Stitched (${selectedSize} - ${note})` : `Custom Stitched (${selectedSize})`;
-    }
-    return `Stitched - ${selectedSize}`;
+    const label = activeSizeObj?.label || selectedSize || 'Free Size';
+    return `Size: ${label}`;
   };
 
   const handleAddToCart = () => {
     if (!product || isOutOfStock || !requireLogin('add products to your cart')) return false;
-    if (!hasCustomSizePricing && !isSiliconProduct && stitchingType !== 'Unstitched' && !selectedSize) {
-      toast.error('Please select a dress size first.');
+    if (!activeSizeObj || activeSizeStock <= 0) {
+      toast.error('Selected size is currently out of stock. Please pick an available size.');
       return false;
     }
-    const safeQty = stockCount > 0 ? Math.min(quantity, stockCount) : quantity;
+    const safeQty = activeSizeStock > 0 ? Math.min(quantity, activeSizeStock) : quantity;
     const variantLabel = getSelectedVariantLabel();
     dispatch(
       addToCart({
@@ -747,7 +751,7 @@ const ProductDetail = () => {
               {isLowStock && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-extrabold animate-pulse">
                   <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
-                  Only {stockCount} left in stock!
+                  Only {activeSizeStock} left{activeSizeObj?.label ? ` in ${activeSizeObj.label}` : ''}!
                 </span>
               )}
               {isOutOfStock && (
@@ -769,7 +773,7 @@ const ProductDetail = () => {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-extrabold uppercase tracking-wider text-gray-700">
-                    Select Size ({resolvedSizeTiers.map((s) => s.label).join(' / ')})
+                    Select Size ({resolvedSizes.map((s) => s.label).join(' / ')})
                   </label>
                   <button
                     type="button"
@@ -782,24 +786,31 @@ const ProductDetail = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {resolvedSizeTiers.map((sz) => {
-                    const isSelected = activeSiliconSize.code === sz.code;
+                  {resolvedSizes.map((sz) => {
+                    const available = isSizeAvailable(sz);
+                    const isSelected = available && activeSizeObj?.code === sz.code;
+                    const szQty = sz.stock !== null && sz.stock !== undefined ? Number(sz.stock) : null;
                     return (
                       <button
                         key={sz.code}
                         type="button"
-                        onClick={() => setSelectedSize(sz.code)}
-                        className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer relative ${
-                          isSelected
-                            ? 'border-orange-500 bg-orange-500 text-white shadow-md shadow-orange-500/20'
-                            : 'border-gray-200 bg-gray-50/70 text-gray-800 hover:border-orange-400 hover:bg-white'
+                        disabled={!available}
+                        onClick={() => handleSelectSize(sz)}
+                        className={`p-3.5 rounded-xl border text-left transition-all relative ${
+                          !available
+                            ? 'border-red-100 bg-gray-100 text-gray-400 cursor-not-allowed opacity-75'
+                            : isSelected
+                            ? 'border-orange-500 bg-orange-500 text-white shadow-md shadow-orange-500/20 cursor-pointer'
+                            : 'border-gray-200 bg-gray-50/70 text-gray-800 hover:border-orange-400 hover:bg-white cursor-pointer'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-sm font-extrabold">{sz.label}</span>
+                          <span className={`text-sm font-extrabold ${!available ? 'line-through' : ''}`}>
+                            {sz.label}
+                          </span>
                           <span
                             className={`text-xs font-black ${
-                              isSelected ? 'text-white' : 'text-orange-600'
+                              !available ? 'text-gray-400' : isSelected ? 'text-white' : 'text-orange-600'
                             }`}
                           >
                             Rs. {sz.finalPrice.toLocaleString()}
@@ -807,16 +818,27 @@ const ProductDetail = () => {
                         </div>
                         <span
                           className={`block text-[10px] mt-1 ${
-                            isSelected ? 'text-white/90' : 'text-gray-500'
+                            !available ? 'text-red-500 font-bold' : isSelected ? 'text-white/90' : 'text-gray-500'
                           }`}
                         >
-                          {sz.hint}
-                          {sz.originalPrice > sz.finalPrice && (
+                          {!available ? (
+                            'Sold Out'
+                          ) : (
                             <>
-                              {' • '}
-                              <span className="line-through opacity-80">
-                                Rs. {sz.originalPrice.toLocaleString()}
-                              </span>
+                              {sz.hint}
+                              {sz.originalPrice > sz.finalPrice && (
+                                <>
+                                  {sz.hint ? ' • ' : ''}
+                                  <span className="line-through opacity-80">
+                                    Rs. {sz.originalPrice.toLocaleString()}
+                                  </span>
+                                </>
+                              )}
+                              {szQty !== null && szQty > 0 && szQty <= 3 && (
+                                <span className={`block font-bold mt-0.5 ${isSelected ? 'text-amber-100' : 'text-red-600'}`}>
+                                  Only {szQty} left
+                                </span>
+                              )}
                             </>
                           )}
                         </span>
@@ -826,111 +848,81 @@ const ProductDetail = () => {
                 </div>
               </div>
             ) : (
-              <>
-                {/* STITCHING OPTION SELECTOR */}
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="text-xs font-extrabold uppercase tracking-wider text-gray-700 flex items-center gap-1.5">
-                      <Scissors className="w-3.5 h-3.5 text-orange-500" />
-                      Stitching Option
-                    </label>
-                    <span className="text-[11px] font-semibold text-orange-600">
-                      {activeVariantText}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {STITCHING_OPTIONS.map((opt) => {
-                      const isSelected = stitchingType === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setStitchingType(opt.id)}
-                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative ${
-                            isSelected
-                              ? 'border-orange-500 bg-orange-50/70 ring-1 ring-orange-500 shadow-xs'
-                              : 'border-gray-200 bg-white hover:border-gray-300'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-xs font-bold text-gray-900">{opt.label}</span>
-                            {isSelected && (
-                              <span className="w-4 h-4 rounded-full bg-orange-500 text-white flex items-center justify-center shrink-0">
-                                <Check className="w-2.5 h-2.5" />
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[10px] text-gray-500 mt-0.5">{opt.subtitle}</p>
-                        </button>
-                      );
-                    })}
-                  </div>
+              /* UNIFIED SIZE AVAILABILITY SELECTOR (Clothing / Undergarments 32–52) */
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-extrabold uppercase tracking-wider text-gray-700">
+                    Select Size
+                    {activeSizeObj?.label && !isOutOfStock && (
+                      <span className="ml-2 text-orange-600 normal-case font-bold">
+                        ({activeSizeObj.label})
+                      </span>
+                    )}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setIsSizeChartOpen(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 hover:text-orange-700 underline underline-offset-4 cursor-pointer"
+                  >
+                    <Ruler className="w-3.5 h-3.5" />
+                    {isUndergarmentProduct ? 'Size Chart (32–52)' : 'Size Guide (Inches)'}
+                  </button>
                 </div>
 
-                {/* SIZE SELECTOR + SIZE CHART TRIGGER (Hidden for Unstitched) */}
-                {stitchingType !== 'Unstitched' && (
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-extrabold uppercase tracking-wider text-gray-700">
-                        Select Size
-                      </label>
+                <div
+                  className={`grid gap-2 ${
+                    isUndergarmentProduct || resolvedSizes.some((s) => /^(32|34|36|38|40|42|44|46|48|50|52)$/.test(s.code))
+                      ? 'grid-cols-4 sm:grid-cols-6'
+                      : 'grid-cols-3 sm:grid-cols-6'
+                  }`}
+                >
+                  {resolvedSizes.map((sz) => {
+                    const available = isSizeAvailable(sz);
+                    const isSelected = available && activeSizeObj?.code === sz.code;
+                    const szQty = sz.stock !== null && sz.stock !== undefined ? Number(sz.stock) : null;
+                    return (
                       <button
+                        key={sz.code}
                         type="button"
-                        onClick={() => setIsSizeChartOpen(true)}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 hover:text-orange-700 underline underline-offset-4 cursor-pointer"
+                        disabled={!available}
+                        onClick={() => handleSelectSize(sz)}
+                        className={`py-2.5 px-2 rounded-xl border text-center transition-all relative ${
+                          !available
+                            ? 'border-red-100 bg-gray-100 text-gray-400 cursor-not-allowed opacity-75'
+                            : isSelected
+                            ? 'border-orange-500 bg-orange-500 text-white shadow-md shadow-orange-500/20 cursor-pointer'
+                            : 'border-gray-200 bg-gray-50/70 text-gray-800 hover:border-orange-400 hover:bg-white cursor-pointer'
+                        }`}
                       >
-                        <Ruler className="w-3.5 h-3.5" />
-                        Size Guide (Inches)
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                      {SIZE_OPTIONS.map((sz) => {
-                        const isSelected = selectedSize === sz.code;
-                        return (
-                          <button
-                            key={sz.code}
-                            type="button"
-                            onClick={() => setSelectedSize(sz.code)}
-                            className={`py-2.5 px-2 rounded-xl border text-center transition-all cursor-pointer ${
-                              isSelected
-                                ? 'border-orange-500 bg-orange-500 text-white shadow-md shadow-orange-500/20'
-                                : 'border-gray-200 bg-gray-50/70 text-gray-800 hover:border-orange-400 hover:bg-white'
+                        <span className={`block text-xs font-extrabold ${!available ? 'line-through' : ''}`}>
+                          {sz.label}
+                        </span>
+                        {!available ? (
+                          <span className="block text-[9px] font-bold text-red-500 mt-0.5">
+                            Out of Stock
+                          </span>
+                        ) : szQty !== null && szQty > 0 && szQty <= 3 ? (
+                          <span
+                            className={`block text-[9px] font-bold mt-0.5 ${
+                              isSelected ? 'text-amber-100' : 'text-red-600'
                             }`}
                           >
-                            <span className="block text-xs font-extrabold">{sz.label}</span>
-                            <span
-                              className={`block text-[9px] mt-0.5 ${
-                                isSelected ? 'text-white/90' : 'text-gray-400'
-                              }`}
-                            >
-                              {sz.hint}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Custom Stitching Measurements Input */}
-                    {stitchingType === 'Custom Stitched' && (
-                      <div className="pt-1">
-                        <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                          Custom Measurements / Tailoring Notes (Inches)
-                        </label>
-                        <textarea
-                          rows={2}
-                          value={customNotes}
-                          onChange={(e) => setCustomNotes(e.target.value)}
-                          placeholder="e.g. Shirt Length 42, Chest 39, Waist 33, Sleeves 21, Trouser 38 (or leave blank & our tailor will confirm on WhatsApp)"
-                          maxLength={180}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-orange-200 bg-orange-50/40 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-orange-500"
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
+                            Only {szQty} left
+                          </span>
+                        ) : sz.hint ? (
+                          <span
+                            className={`block text-[9px] mt-0.5 ${
+                              isSelected ? 'text-white/90' : 'text-gray-400'
+                            }`}
+                          >
+                            {sz.hint}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
 
             {/* Quantity Selector & Action Buttons */}
@@ -1036,7 +1028,7 @@ const ProductDetail = () => {
                     </label>
                     {isLowStock && (
                       <span className="text-[11px] font-bold text-red-600">
-                        Hurry! Only {stockCount} piece{stockCount === 1 ? '' : 's'} remaining
+                        Hurry! Only {activeSizeStock} piece{activeSizeStock === 1 ? '' : 's'} remaining{activeSizeObj?.label ? ` in size ${activeSizeObj.label}` : ''}
                       </span>
                     )}
                   </div>
@@ -1051,7 +1043,7 @@ const ProductDetail = () => {
                     <span className="px-5 text-sm font-bold text-gray-900">{quantity}</span>
                     <button
                       onClick={() => handleQuantityChange('increase')}
-                      disabled={stockCount > 0 && quantity >= stockCount}
+                      disabled={activeSizeStock > 0 && quantity >= activeSizeStock}
                       className="p-2 hover:bg-white rounded-lg transition-colors text-gray-600 disabled:opacity-40 cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
@@ -1164,26 +1156,33 @@ const ProductDetail = () => {
 
                   {(hasCustomSizePricing || isSiliconProduct) && (
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                      {resolvedSizeTiers.map((sz) => (
-                        <button
-                          key={sz.code}
-                          type="button"
-                          onClick={() => setSelectedSize(sz.code)}
-                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                            activeSiliconSize.code === sz.code
-                              ? 'border-orange-500 bg-orange-500 text-white shadow-sm'
-                              : 'border-gray-200 bg-white hover:border-orange-400 text-gray-800'
-                          }`}
-                        >
-                          <p className="text-xs font-extrabold">{sz.label}</p>
-                          <p className={`text-[10px] mt-0.5 ${activeSiliconSize.code === sz.code ? 'text-white/90' : 'text-gray-500'}`}>
-                            {sz.hint}
-                          </p>
-                          <p className={`text-xs font-bold mt-1 ${activeSiliconSize.code === sz.code ? 'text-white' : 'text-orange-600'}`}>
-                            Rs. {sz.finalPrice.toLocaleString()}
-                          </p>
-                        </button>
-                      ))}
+                      {resolvedSizes.map((sz) => {
+                        const available = isSizeAvailable(sz);
+                        const isCurrent = available && activeSizeObj?.code === sz.code;
+                        return (
+                          <button
+                            key={sz.code}
+                            type="button"
+                            disabled={!available}
+                            onClick={() => handleSelectSize(sz)}
+                            className={`p-3 rounded-xl border text-left transition-all ${
+                              !available
+                                ? 'border-red-100 bg-gray-100 text-gray-400 cursor-not-allowed opacity-75'
+                                : isCurrent
+                                ? 'border-orange-500 bg-orange-500 text-white shadow-sm cursor-pointer'
+                                : 'border-gray-200 bg-white hover:border-orange-400 text-gray-800 cursor-pointer'
+                            }`}
+                          >
+                            <p className={`text-xs font-extrabold ${!available ? 'line-through' : ''}`}>{sz.label}</p>
+                            <p className={`text-[10px] mt-0.5 ${!available ? 'text-red-500 font-bold' : isCurrent ? 'text-white/90' : 'text-gray-500'}`}>
+                              {!available ? 'Sold Out' : sz.hint}
+                            </p>
+                            <p className={`text-xs font-bold mt-1 ${!available ? 'text-gray-400' : isCurrent ? 'text-white' : 'text-orange-600'}`}>
+                              Rs. {sz.finalPrice.toLocaleString()}
+                            </p>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
 
@@ -1399,12 +1398,14 @@ const ProductDetail = () => {
                 <h3 className="text-lg sm:text-xl font-black text-gray-900 mt-0.5">
                   {isSiliconProduct
                     ? 'Silicone Breast Form Size Chart & Guide'
+                    : isUndergarmentProduct
+                    ? 'Undergarments Size Chart (32–52)'
                     : 'Ladies Eastern & Bridal Size Chart (Inches)'}
                 </h3>
                 <p className="text-xs text-gray-500 mt-1">
                   {isSiliconProduct
                     ? 'Click any row below to select Small, Medium, or Large automatically.'
-                    : 'Click any size row below to select it directly for your dress.'}
+                    : 'Click any available size row below to select it directly.'}
                 </p>
               </div>
               <button
@@ -1443,19 +1444,29 @@ const ProductDetail = () => {
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       {SILICON_SIZE_CHART_ROWS.map((row) => {
-                        const isCurrent = activeSiliconSize.code === row.group;
+                        const tierObj = resolvedSizes.find(
+                          (s) => s.code.toLowerCase() === row.group.toLowerCase()
+                        );
+                        const isCurrent = activeSizeObj?.code?.toLowerCase() === row.group.toLowerCase();
+                        const tierAvailable = tierObj ? isSizeAvailable(tierObj) : true;
                         return (
                           <tr
                             key={row.size}
                             onClick={() => {
+                              if (!tierAvailable) {
+                                toast.error(`${row.group} is currently out of stock.`);
+                                return;
+                              }
                               setSelectedSize(row.group);
                               setIsSizeChartOpen(false);
                               toast.success(`Selected ${row.group} (Size ${row.size})`);
                             }}
-                            className={`cursor-pointer transition-colors ${
-                              isCurrent
-                                ? 'bg-orange-50/90 text-orange-950 font-bold'
-                                : 'hover:bg-gray-50 text-gray-700'
+                            className={`transition-colors ${
+                              !tierAvailable
+                                ? 'bg-gray-50 text-gray-400 cursor-not-allowed'
+                                : isCurrent
+                                ? 'bg-orange-50/90 text-orange-950 font-bold cursor-pointer'
+                                : 'hover:bg-gray-50 text-gray-700 cursor-pointer'
                             }`}
                           >
                             <td className="px-3 py-2.5 font-extrabold text-orange-600 whitespace-nowrap">
@@ -1474,6 +1485,77 @@ const ProductDetail = () => {
                   </table>
                 </div>
               </>
+            ) : isUndergarmentProduct ? (
+              <>
+                <div className="overflow-x-auto rounded-2xl border border-gray-200">
+                  <table className="w-full text-xs text-left">
+                    <thead>
+                      <tr className="bg-gray-50 border-b border-gray-200 text-gray-600 font-extrabold uppercase tracking-wider text-[11px]">
+                        <th className="px-3.5 py-3">Size</th>
+                        <th className="px-3.5 py-3">Underbust (Inches)</th>
+                        <th className="px-3.5 py-3">Full Bust (Inches)</th>
+                        <th className="px-3.5 py-3">Availability</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {UNDERGARMENT_SIZE_CHART_ROWS.map((row) => {
+                        const szObj = resolvedSizes.find((s) => s.code === row.size);
+                        const isAvailable = szObj ? isSizeAvailable(szObj) : false;
+                        const isCurrent = isAvailable && activeSizeObj?.code === row.size;
+                        const szQty = szObj?.stock !== null && szObj?.stock !== undefined ? Number(szObj.stock) : null;
+                        return (
+                          <tr
+                            key={row.size}
+                            onClick={() => {
+                              if (!isAvailable) {
+                                toast.error(`Size ${row.size} is currently unavailable.`);
+                                return;
+                              }
+                              handleSelectSize(szObj);
+                              setIsSizeChartOpen(false);
+                              toast.success(`Selected size: ${row.size}`);
+                            }}
+                            className={`transition-colors ${
+                              !isAvailable
+                                ? 'bg-gray-50 text-gray-400 cursor-not-allowed'
+                                : isCurrent
+                                ? 'bg-orange-50/90 text-orange-950 font-bold cursor-pointer'
+                                : 'hover:bg-gray-50 text-gray-700 cursor-pointer'
+                            }`}
+                          >
+                            <td className="px-3.5 py-2.5 font-extrabold text-gray-900 whitespace-nowrap">
+                              <span className={!isAvailable ? 'line-through text-gray-400' : ''}>{row.size}</span>
+                              {isCurrent && (
+                                <span className="ml-2 px-1.5 py-0.5 rounded bg-orange-500 text-white text-[9px]">
+                                  Selected
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-3.5 py-2.5 whitespace-nowrap">{row.underbust}</td>
+                            <td className="px-3.5 py-2.5 whitespace-nowrap">{row.bust}</td>
+                            <td className="px-3.5 py-2.5 whitespace-nowrap">
+                              {!isAvailable ? (
+                                <span className="text-[11px] font-bold text-red-500">Out of Stock</span>
+                              ) : szQty !== null ? (
+                                <span className="text-[11px] font-bold text-emerald-600">{szQty} in stock</span>
+                              ) : (
+                                <span className="text-[11px] font-bold text-emerald-600">Available</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-3.5 text-xs text-amber-950 space-y-1">
+                  <p className="font-bold">Fit Guidance:</p>
+                  <p className="text-[11px] leading-relaxed text-amber-900">
+                    Measure snugly around your ribcage directly under the bust for band size (32–52). Only available sizes can be selected above.
+                  </p>
+                </div>
+              </>
             ) : (
               <>
                 <div className="overflow-x-auto rounded-2xl border border-gray-200">
@@ -1490,31 +1572,43 @@ const ProductDetail = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                      {SIZE_CHART_ROWS.map((row) => {
-                        const isCurrent = selectedSize === row.size;
+                      {CLOTHING_SIZE_CHART_ROWS.map((row) => {
+                        const szObj = resolvedSizes.find(
+                          (s) => s.code.toLowerCase() === row.size.toLowerCase()
+                        );
+                        const isAvailable = szObj ? isSizeAvailable(szObj) : false;
+                        const isCurrent = isAvailable && activeSizeObj?.code?.toLowerCase() === row.size.toLowerCase();
                         return (
                           <tr
                             key={row.size}
                             onClick={() => {
-                              setSelectedSize(row.size);
-                              if (stitchingType === 'Unstitched') {
-                                setStitchingType('Stitched');
+                              if (!isAvailable) {
+                                toast.error(`Size ${row.size} is currently unavailable.`);
+                                return;
                               }
+                              handleSelectSize(szObj);
                               setIsSizeChartOpen(false);
                               toast.success(`Selected size: ${row.size}`);
                             }}
-                            className={`cursor-pointer transition-colors ${
-                              isCurrent
-                                ? 'bg-orange-50/90 text-orange-950 font-bold'
-                                : 'hover:bg-gray-50 text-gray-700'
+                            className={`transition-colors ${
+                              !isAvailable
+                                ? 'bg-gray-50 text-gray-400 cursor-not-allowed'
+                                : isCurrent
+                                ? 'bg-orange-50/90 text-orange-950 font-bold cursor-pointer'
+                                : 'hover:bg-gray-50 text-gray-700 cursor-pointer'
                             }`}
                           >
                             <td className="px-3.5 py-3 font-extrabold text-gray-900 whitespace-nowrap">
                               <span className="inline-flex items-center gap-1.5">
-                                {row.size}
+                                <span className={!isAvailable ? 'line-through text-gray-400' : ''}>{row.size}</span>
                                 {isCurrent && (
                                   <span className="px-1.5 py-0.5 rounded bg-orange-500 text-white text-[9px]">
                                     Selected
+                                  </span>
+                                )}
+                                {!isAvailable && szObj && (
+                                  <span className="px-1.5 py-0.5 rounded bg-red-50 text-red-500 text-[9px]">
+                                    Out of Stock
                                   </span>
                                 )}
                               </span>
@@ -1533,10 +1627,10 @@ const ProductDetail = () => {
                 </div>
 
                 <div className="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-3.5 text-xs text-amber-950 space-y-1">
-                  <p className="font-bold">Tailoring &amp; Fit Note:</p>
+                  <p className="font-bold">Fit Note:</p>
                   <p className="text-[11px] leading-relaxed text-amber-900">
-                    • <strong>Free Size</strong> comes with inner stitching margins (loose/adjustable fit suitable for S to L).<br />
-                    • For bridal &amp; festive outfits, select <strong>Custom Stitched</strong> to enter your exact length/chest measurements, or message us on WhatsApp after ordering.
+                    • <strong>Free Size</strong> offers an adjustable comfortable fit suitable for S to L.<br />
+                    • Only currently available sizes are selectable. Contact us on WhatsApp for any size help before placing your order.
                   </p>
                 </div>
               </>

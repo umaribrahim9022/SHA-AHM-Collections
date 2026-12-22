@@ -95,10 +95,10 @@ export const OCCASION_LOOKS = [
     id: 'lawn',
     name: 'Summer & Festive Lawn',
     shortLabel: 'Lawn',
-    eyebrow: 'Unstitched & Stitched Lawn',
+    eyebrow: 'Summer & Embroidered Lawn',
     headline: 'Airy Swiss & Digital Embroidered Lawn Suits',
     description:
-      'Soft premium lawn paired with chiffon or organza dupattas — tailor it your way or pick ready-to-wear.',
+      'Soft premium lawn paired with chiffon or organza dupattas — effortless elegance for warm days.',
     badge: 'LAWN SEASON',
     accentGradient: 'from-emerald-950/90 via-teal-950/75 to-black/85',
     pillBg: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
@@ -106,8 +106,8 @@ export const OCCASION_LOOKS = [
     icon: Sun,
     fallbackBannerImg:
       'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80',
-    keywords: ['lawn', 'summer', 'unstitched', 'swiss', 'cambric', 'printed', '3 piece', 'dupatta'],
-    stylingTip: 'Available in both Unstitched fabric & Custom Stitched sizes (XS–XL).',
+    keywords: ['lawn', 'summer', 'swiss', 'cambric', 'printed', '3 piece', 'dupatta'],
+    stylingTip: 'Select your available size on the product page (XS–XXL & Free Size).',
   },
 ];
 
@@ -197,7 +197,7 @@ const ShopByOccasionLookbook = ({ products = [], categories = [] }) => {
         title: prod.title || prod.name,
         price: finalPrice,
         productImg: prod.productImg,
-        variant: 'Unstitched',
+        variant: 'Free Size',
         quantity: 1,
       })
     );

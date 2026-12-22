@@ -1,8 +1,94 @@
 import prisma from '../config/db.js';
+import redis from '../config/redisClients.js';
+import { fastCacheInvalidate } from '../utils/fastCache.js';
 import bcrypt from 'bcrypt';
 import { randomUUID } from 'crypto';
 import { GUMROAD_ACCESS_TOKEN } from '../config/gumroad.js';
 import { generateOrderNumber } from './orderTrackingService.js';
+
+const hasPerSizeStockEntries = (entries) =>
+  Array.isArray(entries) &&
+  entries.some((t) => t?.stock !== undefined && t?.stock !== null && t?.stock !== '');
+
+const computeSyncedTotalStock = (entries, fallbackStock = 0) => {
+  if (hasPerSizeStockEntries(entries)) {
+    return entries.reduce(
+      (sum, t) => sum + Math.max(0, Math.floor(Number(t?.stock) || 0)),
+      0
+    );
+  }
+  return Math.max(0, Math.floor(Number(fallbackStock) || 0));
+};
+
+const normalizeSizeEntries = (raw) => {
+  if (!Array.isArray(raw)) return null;
+  const cleaned = raw
+    .map((row) => {
+      const code = String(row?.code || row?.label || '').trim();
+      if (!code) return null;
+      const entry = {
+        code,
+        label: String(row?.label || code).trim(),
+        hint: row?.hint ? String(row.hint).trim() : '',
+      };
+      if (row?.stock !== undefined && row?.stock !== null && row?.stock !== '') {
+        entry.stock = Math.max(0, Math.floor(Number(row.stock) || 0));
+      }
+      if (Number(row?.originalPrice) > 0) {
+        entry.originalPrice = Number(row.originalPrice);
+      }
+      if (Number(row?.finalPrice) > 0) {
+        entry.finalPrice = Number(row.finalPrice);
+      }
+      return entry;
+    })
+    .filter(Boolean);
+  return cleaned.length > 0 ? cleaned : null;
+};
+
+const extractSizeCodeFromVariant = (variant) => {
+  const raw = String(variant || '').trim();
+  if (!raw) return '';
+  const sizePrefixMatch = raw.match(/size\s*:\s*(.+)$/i);
+  if (sizePrefixMatch) return sizePrefixMatch[1].trim().toLowerCase();
+  const dashMatch = raw.match(/[-–]\s*([^-–]+)$/);
+  if (dashMatch) return dashMatch[1].trim().toLowerCase();
+  const parenMatch = raw.match(/\(([^)]+)\)/);
+  if (parenMatch) return parenMatch[1].trim().toLowerCase();
+  return raw.toLowerCase();
+};
+
+export const findMatchingSizeIndex = (entries, variant) => {
+  if (!Array.isArray(entries) || entries.length === 0) return -1;
+  const extracted = extractSizeCodeFromVariant(variant);
+  if (!extracted) return -1;
+  const exactIdx = entries.findIndex((tier) => {
+    const code = String(tier?.code || '').trim().toLowerCase();
+    const label = String(tier?.label || '').trim().toLowerCase();
+    return code === extracted || label === extracted;
+  });
+  if (exactIdx !== -1) return exactIdx;
+  return -1;
+};
+
+const invalidateProductStockCaches = async (productIds = [], categoryIds = []) => {
+  fastCacheInvalidate();
+  const keys = ['products:all', 'storefront:home', 'products:new-arrivals', 'products:trending', 'products:top-discounted'];
+  for (const pid of new Set(productIds.filter(Boolean))) {
+    keys.push(`product:${pid}`);
+  }
+  for (const cid of new Set(categoryIds.filter(Boolean))) {
+    keys.push(`products:category:${cid}`, `category:products:${cid}`);
+  }
+  try {
+    await Promise.race([
+      redis.del(...keys),
+      new Promise((resolve) => setTimeout(resolve, 1000)),
+    ]);
+  } catch {
+    // Graceful fallback when Redis is offline
+  }
+};
 
 
 export const createCustomerService = async (name, email, password) => {
@@ -38,9 +124,13 @@ export const createProductService = async (
   extraFields = {}
 ) => {
   try {
-    const parsedStock = Number.isFinite(Number(stock)) ? Math.max(0, Math.floor(Number(stock))) : 100;
     const { sizePricing = null, sizeChartImg = null, instructions = null } = extraFields || {};
-    const normalizedSizePricing = Array.isArray(sizePricing) && sizePricing.length > 0 ? sizePricing : null;
+    const normalizedSizePricing = normalizeSizeEntries(sizePricing);
+    const parsedStock = normalizedSizePricing && hasPerSizeStockEntries(normalizedSizePricing)
+      ? computeSyncedTotalStock(normalizedSizePricing, stock)
+      : Number.isFinite(Number(stock))
+      ? Math.max(0, Math.floor(Number(stock)))
+      : 100;
     const product = await prisma.products.create({
       data: {
         name,
@@ -258,15 +348,15 @@ export const createOrderService = async (
       let unitPrice = discount > 0 ? product.price * (1 - discount / 100) : product.price;
 
       const variantStr = String(item.variant || item.size || '').toLowerCase();
-      if (Array.isArray(product.sizePricing) && product.sizePricing.length > 0) {
-        const matchedTier = product.sizePricing.find((tier) => {
-          const code = String(tier?.code || tier?.label || '').toLowerCase().trim();
-          return code && variantStr.includes(code);
-        });
-        if (matchedTier && Number(matchedTier.finalPrice) > 0) {
-          unitPrice = Number(matchedTier.finalPrice);
-        }
-      } else {
+      const matchedSizeIdx = findMatchingSizeIndex(product.sizePricing, item.variant || item.size);
+      const matchedTier =
+        matchedSizeIdx !== -1 && Array.isArray(product.sizePricing)
+          ? product.sizePricing[matchedSizeIdx]
+          : null;
+
+      if (matchedTier && Number(matchedTier.finalPrice) > 0) {
+        unitPrice = Number(matchedTier.finalPrice);
+      } else if (!Array.isArray(product.sizePricing) || product.sizePricing.length === 0) {
         const isSilicon =
           (product.category?.name || '').toLowerCase().includes('silicon') ||
           (product.title || '').toLowerCase().includes('silicone breast form');
@@ -276,7 +366,26 @@ export const createOrderService = async (
           else if (variantStr.includes('small')) unitPrice = 10000;
         }
       }
-      const qty = Number(item.quantity) || 1;
+
+      const qty = Math.max(1, Number(item.quantity) || 1);
+      if (
+        matchedTier &&
+        matchedTier.stock !== undefined &&
+        matchedTier.stock !== null &&
+        matchedTier.stock !== ''
+      ) {
+        const availableSizeStock = Math.max(0, Math.floor(Number(matchedTier.stock) || 0));
+        if (availableSizeStock <= 0 || qty > availableSizeStock) {
+          const err = new Error(
+            availableSizeStock <= 0
+              ? `Size ${matchedTier.label || matchedTier.code} for "${product.title || product.name}" is out of stock.`
+              : `Only ${availableSizeStock} piece(s) left for "${product.title || product.name}" in size ${matchedTier.label || matchedTier.code}.`
+          );
+          err.statusCode = 400;
+          throw err;
+        }
+      }
+
       rawSubtotal += unitPrice * qty;
       return {
         productId: item.productId,
@@ -284,6 +393,7 @@ export const createOrderService = async (
         quantity: qty,
         unitPrice,
         categoryName: product.category?.name || '',
+        matchedSizeIdx,
       };
     });
 
@@ -374,14 +484,56 @@ export const createOrderService = async (
       },
     });
 
-    // Decrement product stock cleanly
+    // Decrement product stock (per-size when configured, otherwise overall stock) & invalidate caches
+    const touchedProductIds = [];
+    const touchedCategoryIds = [];
+    const pendingProductUpdates = new Map();
+
     for (const item of baseItems) {
-      prisma.products
-        .update({
-          where: { id: item.productId },
-          data: { stock: { decrement: item.quantity } },
-        })
-        .catch(() => {});
+      const prod = productMap.get(item.productId);
+      if (!prod) continue;
+      touchedProductIds.push(prod.id);
+      if (prod.CategoryId) touchedCategoryIds.push(prod.CategoryId);
+
+      const currentState = pendingProductUpdates.get(prod.id) || {
+        stock: Math.max(0, Math.floor(Number(prod.stock) || 0)),
+        sizePricing: Array.isArray(prod.sizePricing)
+          ? prod.sizePricing.map((row) => ({ ...row }))
+          : null,
+      };
+
+      if (
+        currentState.sizePricing &&
+        hasPerSizeStockEntries(currentState.sizePricing) &&
+        item.matchedSizeIdx !== -1 &&
+        currentState.sizePricing[item.matchedSizeIdx]
+      ) {
+        const row = currentState.sizePricing[item.matchedSizeIdx];
+        row.stock = Math.max(0, Math.floor(Number(row.stock) || 0) - item.quantity);
+        currentState.stock = computeSyncedTotalStock(currentState.sizePricing, currentState.stock);
+      } else {
+        currentState.stock = Math.max(0, currentState.stock - item.quantity);
+      }
+
+      pendingProductUpdates.set(prod.id, currentState);
+    }
+
+    await Promise.all(
+      Array.from(pendingProductUpdates.entries()).map(([pid, nextState]) =>
+        prisma.products
+          .update({
+            where: { id: pid },
+            data: {
+              stock: nextState.stock,
+              ...(nextState.sizePricing ? { sizePricing: nextState.sizePricing } : {}),
+            },
+          })
+          .catch(() => {})
+      )
+    );
+
+    if (touchedProductIds.length > 0) {
+      await invalidateProductStockCaches(touchedProductIds, touchedCategoryIds);
     }
 
     if (appliedPromoCode) {
@@ -957,8 +1109,11 @@ export const updateProductService = async (id, data) => {
     }
     if (data.isTrending !== undefined) updatePayload.isTrending = Boolean(data.isTrending);
     if (data.sizePricing !== undefined) {
-      updatePayload.sizePricing =
-        Array.isArray(data.sizePricing) && data.sizePricing.length > 0 ? data.sizePricing : null;
+      const normalizedEntries = normalizeSizeEntries(data.sizePricing);
+      updatePayload.sizePricing = normalizedEntries;
+      if (normalizedEntries && hasPerSizeStockEntries(normalizedEntries)) {
+        updatePayload.stock = computeSyncedTotalStock(normalizedEntries, updatePayload.stock ?? 0);
+      }
     }
     if (data.sizeChartImg !== undefined) {
       updatePayload.sizeChartImg = data.sizeChartImg ? String(data.sizeChartImg).trim() : null;

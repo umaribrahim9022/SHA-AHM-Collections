@@ -6,11 +6,12 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { trackAddToCart } from '../utils/analytics';
 import { optimizeImageUrl } from '../utils/imageOptimizer';
+import { hasCustomSizePricing } from '../utils/sizeOptions';
 
 
 
 const resolveCardPricing = (product) => {
-  if (Array.isArray(product?.sizePricing) && product.sizePricing.length > 0) {
+  if (hasCustomSizePricing(product?.sizePricing)) {
     const validTiers = product.sizePricing.filter(
       (t) => Number(t?.finalPrice) > 0 || Number(t?.originalPrice) > 0
     );
@@ -83,16 +84,29 @@ const ProductCard = ({ product, cardStyle = 'standard' }) => {
       navigate('/login');
       return;
     }
+    const availableSizes = Array.isArray(product?.sizePricing)
+      ? product.sizePricing.filter(
+          (s) => s?.stock === undefined || s?.stock === null || s?.stock === '' || Number(s.stock) > 0
+        )
+      : [];
+    if (availableSizes.length > 1) {
+      toast.info('Please select your size first.');
+      navigate(`/product/${product.id}`, { state: { product } });
+      return;
+    }
+    const singleVariant =
+      availableSizes.length === 1 ? `Size: ${availableSizes[0].label || availableSizes[0].code}` : undefined;
     dispatch(
       addToCart({
         id: product.id,
         title: product.title,
         price: pricing.finalPrice,
         productImg: product.productImg,
+        ...(singleVariant ? { variant: singleVariant } : {}),
       })
     );
     trackAddToCart(product, 1);
-    toast.success('Added to cart!');
+    toast.success(singleVariant ? `Added to cart (${singleVariant})!` : 'Added to cart!');
   };
 
   const handleHeartCLick=(e)=>{

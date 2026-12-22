@@ -10,28 +10,36 @@ import {
   Loader2,
   Ruler,
   Upload,
+  Plus,
+  Minus,
 } from 'lucide-react';
 import Input from '../../Components/Input';
 import Button from '../../Components/Button';
 import axios from 'axios';
 import { API_BASE, invalidateClientCache } from '../../utils/apiClient';
 import { compressImageToDataUrl, optimizeImageUrl } from '../../utils/imageOptimizer';
+import {
+  CLOTHING_SIZES,
+  UNDERGARMENT_SIZES,
+  SILICON_SIZE_TIERS,
+  DEFAULT_CARE_INSTRUCTIONS,
+  hasCustomSizePricing,
+  hasPerSizeStock,
+  computeTotalStockFromSizes,
+  getPresetKeyForCategory,
+  getPresetSizes,
+  detectPresetKeyFromSizes,
+  isSiliconCategory,
+} from '../../utils/sizeOptions';
 import { toast } from 'sonner';
 
 const BACKEND_URL = API_BASE;
 
-const DEFAULT_SIZE_TIERS = [
-  { code: 'Small', label: 'Small', hint: 'Sizes 2–4 (150g–250g)', originalPrice: 12000, finalPrice: 10000 },
-  { code: 'Medium', label: 'Medium', hint: 'Sizes 5–8 (300g–600g)', originalPrice: 15000, finalPrice: 12000 },
-  { code: 'Large', label: 'Large', hint: 'Sizes 9–12 (700g–1000g)', originalPrice: 18000, finalPrice: 15000 },
+const PRESET_OPTIONS = [
+  { key: 'clothing', label: 'Standard (XS–Free Size)', list: CLOTHING_SIZES },
+  { key: 'undergarments', label: 'Undergarments (32–52)', list: UNDERGARMENT_SIZES },
+  { key: 'silicon', label: 'Silicon (S / M / L)', list: SILICON_SIZE_TIERS },
 ];
-
-const DEFAULT_CARE_INSTRUCTIONS = `Daily Cleaning: Wash gently with mild lukewarm soapy water and pat dry with a soft towel.
-Compatible Fit: Designed for mastectomy pocket bras and supportive everyday bras.
-Safe Storage: Store inside the provided cradle box when not in use to keep its natural contour intact.
-Precaution: Keep away from sharp objects, pins, and direct heat.`;
-
-const cloneDefaultTiers = () => DEFAULT_SIZE_TIERS.map((t) => ({ ...t }));
 
 const computeDiscountPct = (beforePrice, afterPrice) => {
   const b = Number(beforePrice) || 0;
@@ -41,13 +49,13 @@ const computeDiscountPct = (beforePrice, afterPrice) => {
 };
 
 const syncBasePriceFromTiers = (tiers, fallbackPrice, fallbackDiscount) => {
-  if (!Array.isArray(tiers) || tiers.length === 0) {
+  if (!hasCustomSizePricing(tiers)) {
     return {
       price: Number(fallbackPrice) || 0,
       Discount: Number(fallbackDiscount) || 0,
     };
   }
-  const firstTier = tiers[0];
+  const firstTier = tiers.find((t) => Number(t?.finalPrice) > 0 || Number(t?.originalPrice) > 0) || tiers[0];
   const orig = Number(firstTier?.originalPrice) || 0;
   const fin = Number(firstTier?.finalPrice) || 0;
   const syncedPrice = orig > 0 ? orig : fin;
@@ -61,11 +69,25 @@ const syncBasePriceFromTiers = (tiers, fallbackPrice, fallbackDiscount) => {
   return { price: syncedPrice, Discount: syncedDiscount };
 };
 
-const SizePricingFieldsPanel = ({
-  enabled,
-  onToggle,
-  tiers,
-  onTierChange,
+const normalizeSizeDraftRow = (raw = {}) => ({
+  code: String(raw.code || raw.label || '').trim(),
+  label: String(raw.label || raw.code || '').trim(),
+  hint: raw.hint || '',
+  stock:
+    raw.stock !== undefined && raw.stock !== null && raw.stock !== ''
+      ? Math.max(0, Math.floor(Number(raw.stock) || 0))
+      : 5,
+  originalPrice: Number(raw.originalPrice) > 0 ? Number(raw.originalPrice) : '',
+  finalPrice: Number(raw.finalPrice) > 0 ? Number(raw.finalPrice) : '',
+});
+
+const SizeAvailabilityPanel = ({
+  presetKey,
+  onPresetChange,
+  sizes,
+  onSizesChange,
+  useSizePricing,
+  onToggleSizePricing,
   sizeChartImg,
   onSizeChartImgChange,
   instructions,
@@ -74,93 +96,353 @@ const SizePricingFieldsPanel = ({
   isUploadingChart,
 }) => {
   const chartFileRef = useRef(null);
+  const [customSizeInput, setCustomSizeInput] = useState('');
+
+  const activePreset = PRESET_OPTIONS.find((p) => p.key === presetKey) || PRESET_OPTIONS[0];
+  const presetList = activePreset.list;
+  const selectedCodes = new Set(sizes.map((s) => String(s.code || s.label).toLowerCase()));
+
+  const totalPieces = sizes.reduce(
+    (sum, s) => sum + Math.max(0, Math.floor(Number(s.stock) || 0)),
+    0
+  );
+  const availableCount = sizes.filter((s) => Number(s.stock) > 0).length;
+  const outCount = sizes.filter((s) => Number(s.stock) <= 0).length;
+
+  const toggleChip = (chip) => {
+    const chipKey = String(chip.code || chip.label).toLowerCase();
+    if (selectedCodes.has(chipKey)) {
+      onSizesChange(sizes.filter((s) => String(s.code || s.label).toLowerCase() !== chipKey));
+    } else {
+      onSizesChange([
+        ...sizes,
+        normalizeSizeDraftRow({
+          code: chip.code,
+          label: chip.label || chip.code,
+          hint: chip.hint || '',
+          stock: chip.stock !== undefined ? chip.stock : 5,
+          originalPrice: chip.originalPrice || 0,
+          finalPrice: chip.finalPrice || 0,
+        }),
+      ]);
+    }
+  };
+
+  const handleSelectAll = () => {
+    const existingMap = new Map(
+      sizes.map((s) => [String(s.code || s.label).toLowerCase(), s])
+    );
+    const merged = presetList.map((chip) => {
+      const k = String(chip.code || chip.label).toLowerCase();
+      if (existingMap.has(k)) return existingMap.get(k);
+      return normalizeSizeDraftRow({
+        code: chip.code,
+        label: chip.label || chip.code,
+        hint: chip.hint || '',
+        stock: chip.stock !== undefined ? chip.stock : 5,
+        originalPrice: chip.originalPrice || 0,
+        finalPrice: chip.finalPrice || 0,
+      });
+    });
+    const presetKeySet = new Set(presetList.map((c) => String(c.code || c.label).toLowerCase()));
+    const customExtras = sizes.filter(
+      (s) => !presetKeySet.has(String(s.code || s.label).toLowerCase())
+    );
+    onSizesChange([...merged, ...customExtras]);
+  };
+
+  const handleAddCustomSize = () => {
+    const cleaned = customSizeInput.trim();
+    if (!cleaned) return;
+    if (selectedCodes.has(cleaned.toLowerCase())) {
+      toast.info(`Size "${cleaned}" is already added.`);
+      return;
+    }
+    onSizesChange([
+      ...sizes,
+      normalizeSizeDraftRow({ code: cleaned, label: cleaned, hint: '', stock: 5 }),
+    ]);
+    setCustomSizeInput('');
+  };
+
+  const updateRowField = (idx, field, val) => {
+    onSizesChange(
+      sizes.map((row, i) => {
+        if (i !== idx) return row;
+        if (field === 'stock') {
+          const parsed = val === '' ? 0 : Math.max(0, Math.floor(Number(val) || 0));
+          return { ...row, stock: parsed };
+        }
+        return { ...row, [field]: val };
+      })
+    );
+  };
+
+  const stepStock = (idx, delta) => {
+    onSizesChange(
+      sizes.map((row, i) => {
+        if (i !== idx) return row;
+        const curr = Math.max(0, Math.floor(Number(row.stock) || 0));
+        return { ...row, stock: Math.max(0, curr + delta) };
+      })
+    );
+  };
+
+  const removeRow = (idx) => {
+    onSizesChange(sizes.filter((_, i) => i !== idx));
+  };
 
   return (
     <div className="rounded-xl border border-orange-200 bg-orange-50/40 p-4 space-y-4">
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Ruler className="w-4 h-4 text-orange-600" />
+          <Ruler className="w-4 h-4 text-orange-600 shrink-0" />
           <div>
             <p className="text-xs font-bold text-gray-900">
-              Size-Wise Pricing (Small / Medium / Large), Size Chart &amp; Instructions
+              Available Sizes &amp; Piece Stock Management
             </p>
             <p className="text-[11px] text-gray-500">
-              Set separate Before &amp; After discount rates per size, upload size chart, and edit care instructions.
+              Select which sizes are available and set exact pieces per size (0 = Out of Stock). Total product stock auto-updates.
             </p>
           </div>
         </div>
-        <label className="inline-flex items-center gap-2 text-xs font-bold text-gray-800 cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-xs font-bold text-gray-800 cursor-pointer bg-white px-2.5 py-1.5 rounded-lg border border-orange-200">
           <input
             type="checkbox"
-            checked={enabled}
-            onChange={(e) => onToggle(e.target.checked)}
+            checked={useSizePricing}
+            onChange={(e) => onToggleSizePricing(e.target.checked)}
             className="w-4 h-4 text-orange-600 rounded-sm"
           />
-          <span>Enable Size Pricing</span>
+          <span>Different Price Per Size</span>
         </label>
       </div>
 
-      {enabled && (
+      {/* Preset Switcher + Quick Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          {PRESET_OPTIONS.map((opt) => (
+            <button
+              key={opt.key}
+              type="button"
+              onClick={() => onPresetChange(opt.key)}
+              className={`px-3 py-1.5 text-[11px] font-bold rounded-lg border transition-all cursor-pointer ${
+                presetKey === opt.key
+                  ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
+                  : 'bg-white text-gray-700 border-gray-200 hover:border-orange-400'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleSelectAll}
+            className="px-2.5 py-1 text-[11px] font-semibold bg-white border border-gray-200 rounded-md text-gray-700 hover:border-orange-400 cursor-pointer"
+          >
+            Select All
+          </button>
+          <button
+            type="button"
+            onClick={() => onSizesChange([])}
+            className="px-2.5 py-1 text-[11px] font-semibold bg-white border border-gray-200 rounded-md text-red-600 hover:border-red-300 cursor-pointer"
+          >
+            Clear All
+          </button>
+        </div>
+      </div>
+
+      {/* Size Chips + Custom Size Input */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          {presetList.map((chip) => {
+            const isSelected = selectedCodes.has(String(chip.code || chip.label).toLowerCase());
+            return (
+              <button
+                key={chip.code}
+                type="button"
+                onClick={() => toggleChip(chip)}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
+                  isSelected
+                    ? 'bg-gray-900 text-white border-gray-900 shadow-xs'
+                    : 'bg-white text-gray-700 border-gray-200 hover:border-orange-400 hover:text-orange-700'
+                }`}
+              >
+                {chip.label}
+                {isSelected && <span className="ml-1 text-orange-300">✓</span>}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex gap-2 max-w-xs">
+          <input
+            type="text"
+            value={customSizeInput}
+            onChange={(e) => setCustomSizeInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleAddCustomSize();
+              }
+            }}
+            placeholder="Custom size (e.g. 34B, 3XL)"
+            className="flex-1 px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-orange-500"
+          />
+          <button
+            type="button"
+            onClick={handleAddCustomSize}
+            className="px-3 py-1.5 text-[11px] font-bold bg-gray-900 hover:bg-orange-600 text-white rounded-lg cursor-pointer shrink-0"
+          >
+            + Add Size
+          </button>
+        </div>
+      </div>
+
+      {/* Per-Size Pieces Table */}
+      {sizes.length > 0 ? (
         <div className="overflow-x-auto bg-white border border-orange-200/80 rounded-lg">
           <table className="w-full text-left text-xs">
             <thead className="bg-orange-50/70 border-b border-orange-100 text-[11px] text-gray-600 uppercase">
               <tr>
                 <th className="px-3 py-2">Size</th>
-                <th className="px-3 py-2">Size / Weight Hint</th>
-                <th className="px-3 py-2">Before Price (Rs.)</th>
-                <th className="px-3 py-2">After Price (Rs.)</th>
-                <th className="px-3 py-2">Discount</th>
+                <th className="px-3 py-2">Pieces Available</th>
+                <th className="px-3 py-2">Status</th>
+                {useSizePricing && (
+                  <>
+                    <th className="px-3 py-2">Hint</th>
+                    <th className="px-3 py-2">Before (Rs.)</th>
+                    <th className="px-3 py-2">After (Rs.)</th>
+                    <th className="px-3 py-2">Disc.</th>
+                  </>
+                )}
+                <th className="px-3 py-2 text-right">Remove</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {tiers.map((tier, idx) => {
-                const offPct = computeDiscountPct(tier.originalPrice, tier.finalPrice);
+              {sizes.map((row, idx) => {
+                const qty = Math.max(0, Math.floor(Number(row.stock) || 0));
+                const offPct = computeDiscountPct(row.originalPrice, row.finalPrice);
                 return (
-                  <tr key={tier.code || idx}>
+                  <tr key={`${row.code}-${idx}`}>
                     <td className="px-3 py-2 font-bold text-gray-900 whitespace-nowrap">
-                      {tier.label || tier.code}
+                      {row.label || row.code}
                     </td>
                     <td className="px-3 py-2">
-                      <input
-                        type="text"
-                        value={tier.hint || ''}
-                        onChange={(e) => onTierChange(idx, 'hint', e.target.value)}
-                        placeholder="e.g. Sizes 2–4 (150g–250g)"
-                        className="w-full min-w-[140px] px-2.5 py-1 border border-gray-200 rounded-md focus:outline-none focus:border-orange-500"
-                      />
-                    </td>
-                    <td className="px-3 py-2">
-                      <input
-                        type="number"
-                        min="1"
-                        value={tier.originalPrice ?? ''}
-                        onChange={(e) => onTierChange(idx, 'originalPrice', e.target.value)}
-                        className="w-24 px-2.5 py-1 border border-gray-200 rounded-md focus:outline-none focus:border-orange-500"
-                      />
-                    </td>
-                    <td className="px-3 py-2">
-                      <input
-                        type="number"
-                        min="1"
-                        value={tier.finalPrice ?? ''}
-                        onChange={(e) => onTierChange(idx, 'finalPrice', e.target.value)}
-                        className="w-24 px-2.5 py-1 border border-gray-200 rounded-md focus:outline-none focus:border-orange-500 font-bold"
-                      />
+                      <div className="inline-flex items-center border border-gray-200 rounded-md overflow-hidden bg-gray-50">
+                        <button
+                          type="button"
+                          onClick={() => stepStock(idx, -1)}
+                          className="px-2 py-1 text-gray-600 hover:bg-gray-200 cursor-pointer"
+                          aria-label={`Decrease ${row.label} stock`}
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <input
+                          type="number"
+                          min="0"
+                          value={qty}
+                          onChange={(e) => updateRowField(idx, 'stock', e.target.value)}
+                          className="w-14 text-center py-1 text-xs font-bold bg-white focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => stepStock(idx, 1)}
+                          className="px-2 py-1 text-gray-600 hover:bg-gray-200 cursor-pointer"
+                          aria-label={`Increase ${row.label} stock`}
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
-                      {offPct > 0 ? (
-                        <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-600 font-bold text-[11px]">
-                          -{offPct}% OFF
+                      {qty <= 0 ? (
+                        <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 font-bold text-[10px]">
+                          Out of Stock
+                        </span>
+                      ) : qty <= 3 ? (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[10px]">
+                          Low ({qty})
                         </span>
                       ) : (
-                        <span className="text-[11px] text-gray-400">0%</span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
+                          In Stock
+                        </span>
                       )}
+                    </td>
+                    {useSizePricing && (
+                      <>
+                        <td className="px-3 py-2">
+                          <input
+                            type="text"
+                            value={row.hint || ''}
+                            onChange={(e) => updateRowField(idx, 'hint', e.target.value)}
+                            placeholder="Optional hint"
+                            className="w-full min-w-[120px] px-2 py-1 border border-gray-200 rounded-md focus:outline-none focus:border-orange-500"
+                          />
+                        </td>
+                        <td className="px-3 py-2">
+                          <input
+                            type="number"
+                            min="0"
+                            value={row.originalPrice ?? ''}
+                            onChange={(e) => updateRowField(idx, 'originalPrice', e.target.value)}
+                            className="w-24 px-2 py-1 border border-gray-200 rounded-md focus:outline-none focus:border-orange-500"
+                          />
+                        </td>
+                        <td className="px-3 py-2">
+                          <input
+                            type="number"
+                            min="0"
+                            value={row.finalPrice ?? ''}
+                            onChange={(e) => updateRowField(idx, 'finalPrice', e.target.value)}
+                            className="w-24 px-2 py-1 border border-gray-200 rounded-md focus:outline-none focus:border-orange-500 font-bold"
+                          />
+                        </td>
+                        <td className="px-3 py-2 whitespace-nowrap">
+                          {offPct > 0 ? (
+                            <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-600 font-bold text-[10px]">
+                              -{offPct}%
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-gray-400">0%</span>
+                          )}
+                        </td>
+                      </>
+                    )}
+                    <td className="px-3 py-2 text-right">
+                      <button
+                        type="button"
+                        onClick={() => removeRow(idx)}
+                        className="p-1 text-gray-400 hover:text-red-600 rounded cursor-pointer"
+                        title="Remove size"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+          <div className="px-3 py-2 bg-orange-50/60 border-t border-orange-100 text-[11px] font-semibold text-gray-700 flex flex-wrap gap-x-3 gap-y-1">
+            <span>Total Stock: <strong className="text-gray-900">{totalPieces} pcs</strong></span>
+            <span>•</span>
+            <span className="text-emerald-700">{availableCount} size(s) available</span>
+            {outCount > 0 && (
+              <>
+                <span>•</span>
+                <span className="text-red-600">{outCount} size(s) out of stock</span>
+              </>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-lg border border-dashed border-orange-200 bg-white/80 p-3 text-[11px] text-gray-500">
+          No specific sizes selected yet. Click sizes above (e.g. <strong>32–52</strong> or <strong>XS–Free Size</strong>) to set exact per-size availability &amp; piece count, or leave empty to use the overall Stock Quantity above.
         </div>
       )}
 
@@ -260,9 +542,10 @@ const CreateProductsPage = () => {
   const [quickEdits, setQuickEdits] = useState({});
   const [isSavingQuickEdits, setIsSavingQuickEdits] = useState(false);
 
-  // Add-Form Size Pricing, Size Chart & Instructions State
+  // Add-Form Size Availability, Size Pricing, Size Chart & Instructions State
+  const [addPresetKey, setAddPresetKey] = useState('clothing');
+  const [addSizes, setAddSizes] = useState([]);
   const [addUseSizePricing, setAddUseSizePricing] = useState(false);
-  const [addSizePricing, setAddSizePricing] = useState(cloneDefaultTiers);
   const [addSizeChartImg, setAddSizeChartImg] = useState('');
   const [addInstructions, setAddInstructions] = useState('');
   const [isUploadingChart, setIsUploadingChart] = useState(false);
@@ -324,10 +607,18 @@ const CreateProductsPage = () => {
     }));
     if (name === 'CategoryId') {
       const matchedCat = categories.find((c) => c.id === value);
-      if ((matchedCat?.name || '').toLowerCase().includes('silicon')) {
+      const catName = matchedCat?.name || '';
+      const nextPreset = getPresetKeyForCategory(catName, formData.title);
+      setAddPresetKey(nextPreset);
+      if (nextPreset === 'silicon') {
         setAddUseSizePricing(true);
+        setAddSizes((prev) =>
+          prev.length > 0 ? prev : getPresetSizes('silicon').map(normalizeSizeDraftRow)
+        );
         if (!addInstructions.trim()) setAddInstructions(DEFAULT_CARE_INSTRUCTIONS);
         if (!addSizeChartImg.trim()) setAddSizeChartImg('/products/silicon-size-chart.webp');
+      } else {
+        setAddUseSizePricing(false);
       }
     }
   };
@@ -451,37 +742,58 @@ const CreateProductsPage = () => {
 
     setIsLoading(true);
     try {
-      const cleanedTiers = addUseSizePricing
-        ? addSizePricing.map((t) => ({
-            code: t.code,
-            label: t.label || t.code,
-            hint: t.hint || '',
-            originalPrice: Number(t.originalPrice) || 0,
-            finalPrice: Number(t.finalPrice) || 0,
-          }))
-        : null;
+      const cleanedSizes =
+        Array.isArray(addSizes) && addSizes.length > 0
+          ? addSizes
+              .map((t) => {
+                const code = String(t.code || t.label || '').trim();
+                if (!code) return null;
+                const entry = {
+                  code,
+                  label: String(t.label || code).trim(),
+                  hint: t.hint || '',
+                  stock: Math.max(0, Math.floor(Number(t.stock) || 0)),
+                };
+                if (addUseSizePricing) {
+                  entry.originalPrice = Number(t.originalPrice) || 0;
+                  entry.finalPrice = Number(t.finalPrice) || 0;
+                }
+                return entry;
+              })
+              .filter(Boolean)
+          : null;
 
       const fallbackPrice =
         Number(formData.price) ||
-        (cleanedTiers?.[0]?.originalPrice > 0 ? cleanedTiers[0].originalPrice : 0);
+        (addUseSizePricing && cleanedSizes?.[0]?.originalPrice > 0
+          ? cleanedSizes[0].originalPrice
+          : 0);
       const fallbackDiscount =
         formData.discount !== ''
           ? Number(formData.discount)
-          : cleanedTiers?.[0]
-          ? computeDiscountPct(cleanedTiers[0].originalPrice, cleanedTiers[0].finalPrice)
+          : addUseSizePricing && cleanedSizes?.[0]
+          ? computeDiscountPct(cleanedSizes[0].originalPrice, cleanedSizes[0].finalPrice)
           : 0;
 
-      const syncedBase = syncBasePriceFromTiers(cleanedTiers, fallbackPrice, fallbackDiscount);
+      const syncedBase = addUseSizePricing
+        ? syncBasePriceFromTiers(cleanedSizes, fallbackPrice, fallbackDiscount)
+        : { price: fallbackPrice, Discount: fallbackDiscount };
 
-      const payload = { 
-        ...formData, 
+      const computedStock = cleanedSizes
+        ? computeTotalStockFromSizes(cleanedSizes, 0)
+        : formData.stock === ''
+        ? 25
+        : Math.max(0, Math.floor(Number(formData.stock)));
+
+      const payload = {
+        ...formData,
         productImg: uploadedImages[0],
         images: uploadedImages,
-        price: syncedBase.price, 
+        price: syncedBase.price,
         Discount: syncedBase.Discount,
-        stock: formData.stock === '' ? 25 : Math.max(0, Math.floor(Number(formData.stock))),
+        stock: computedStock,
         isTrending: Boolean(formData.isTrending),
-        sizePricing: cleanedTiers,
+        sizePricing: cleanedSizes,
         sizeChartImg: addSizeChartImg.trim() || null,
         instructions: addInstructions.trim() || null,
       };
@@ -493,18 +805,19 @@ const CreateProductsPage = () => {
       invalidateClientCache();
 
       toast.success('Product Created Successfully!');
-      setFormData({ 
-        name: '', 
-        title: '', 
-        price: '', 
-        discount: '', 
+      setFormData({
+        name: '',
+        title: '',
+        price: '',
+        discount: '',
         stock: '25',
-        description: '', 
-        CategoryId: '', 
-        isTrending: false 
+        description: '',
+        CategoryId: '',
+        isTrending: false,
       });
+      setAddPresetKey('clothing');
+      setAddSizes([]);
       setAddUseSizePricing(false);
-      setAddSizePricing(cloneDefaultTiers());
       setAddSizeChartImg('');
       setAddInstructions('');
       removeImage();
@@ -552,10 +865,28 @@ const CreateProductsPage = () => {
 
   // Edit Modal Handlers
   const openEditModal = (product) => {
-    const hasSavedTiers = Array.isArray(product.sizePricing) && product.sizePricing.length > 0;
-    const isSilicon =
-      (product.category?.name || '').toLowerCase().includes('silicon') ||
-      (product.title || product.name || '').toLowerCase().includes('silicone breast form');
+    const catName = product.category?.name || '';
+    const titleStr = product.title || product.name || '';
+    const savedEntries = Array.isArray(product.sizePricing) ? product.sizePricing : [];
+    const customPricing = hasCustomSizePricing(savedEntries);
+    const isSilicon = isSiliconCategory(catName, titleStr);
+    const detectedPreset = detectPresetKeyFromSizes(savedEntries, catName, titleStr);
+    const initialSizes =
+      savedEntries.length > 0
+        ? savedEntries.map((row) =>
+            normalizeSizeDraftRow({
+              ...row,
+              stock:
+                row.stock !== undefined && row.stock !== null && row.stock !== ''
+                  ? row.stock
+                  : isSilicon && savedEntries.length > 0
+                  ? Math.max(0, Math.floor((Number(product.stock) || 0) / savedEntries.length))
+                  : 5,
+            })
+          )
+        : isSilicon
+        ? getPresetSizes('silicon').map(normalizeSizeDraftRow)
+        : [];
 
     setEditingProduct(product);
     setEditFormData({
@@ -568,10 +899,9 @@ const CreateProductsPage = () => {
       CategoryId: product.CategoryId || '',
       productImg: product.productImg || '',
       isTrending: Boolean(product.isTrending),
-      useSizePricing: hasSavedTiers || isSilicon,
-      sizePricing: hasSavedTiers
-        ? product.sizePricing.map((t) => ({ ...t }))
-        : cloneDefaultTiers(),
+      presetKey: detectedPreset,
+      useSizePricing: customPricing || isSilicon,
+      sizes: initialSizes,
       sizeChartImg:
         product.sizeChartImg || (isSilicon ? '/products/silicon-size-chart.webp' : ''),
       instructions:
@@ -585,6 +915,9 @@ const CreateProductsPage = () => {
       : product.productImg
       ? [product.productImg]
       : [];
+    const savedEntries = Array.isArray(product.sizePricing) ? product.sizePricing : [];
+    const catName = product.category?.name || '';
+    const titleStr = product.title || product.name || '';
     setFormData({
       name: product.name ? `${product.name} (Copy)` : '',
       price: product.price ?? '',
@@ -595,6 +928,11 @@ const CreateProductsPage = () => {
       CategoryId: product.CategoryId || '',
       isTrending: Boolean(product.isTrending),
     });
+    setAddPresetKey(detectPresetKeyFromSizes(savedEntries, catName, titleStr));
+    setAddSizes(savedEntries.map(normalizeSizeDraftRow));
+    setAddUseSizePricing(hasCustomSizePricing(savedEntries));
+    setAddSizeChartImg(product.sizeChartImg || '');
+    setAddInstructions(product.instructions || '');
     setUploadedImages(existingImages.slice(0, 10));
     setUploadError('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -663,33 +1001,50 @@ const CreateProductsPage = () => {
     e.preventDefault();
     setIsUpdating(true);
     try {
-      const cleanedEditTiers = editFormData.useSizePricing
-        ? (editFormData.sizePricing || []).map((t) => ({
-            code: t.code,
-            label: t.label || t.code,
-            hint: t.hint || '',
-            originalPrice: Number(t.originalPrice) || 0,
-            finalPrice: Number(t.finalPrice) || 0,
-          }))
-        : null;
+      const editSizesList = Array.isArray(editFormData.sizes) ? editFormData.sizes : [];
+      const cleanedEditSizes =
+        editSizesList.length > 0
+          ? editSizesList
+              .map((t) => {
+                const code = String(t.code || t.label || '').trim();
+                if (!code) return null;
+                const entry = {
+                  code,
+                  label: String(t.label || code).trim(),
+                  hint: t.hint || '',
+                  stock: Math.max(0, Math.floor(Number(t.stock) || 0)),
+                };
+                if (editFormData.useSizePricing) {
+                  entry.originalPrice = Number(t.originalPrice) || 0;
+                  entry.finalPrice = Number(t.finalPrice) || 0;
+                }
+                return entry;
+              })
+              .filter(Boolean)
+          : null;
 
-      const syncedBase = syncBasePriceFromTiers(
-        cleanedEditTiers,
-        editFormData.price,
-        editFormData.Discount
-      );
+      const syncedBase = editFormData.useSizePricing
+        ? syncBasePriceFromTiers(cleanedEditSizes, editFormData.price, editFormData.Discount)
+        : {
+            price: Number(editFormData.price) || 0,
+            Discount: Number(editFormData.Discount) || 0,
+          };
+
+      const computedStock = cleanedEditSizes
+        ? computeTotalStockFromSizes(cleanedEditSizes, 0)
+        : Math.max(0, Math.floor(Number(editFormData.stock ?? 0)));
 
       const payload = {
         name: editFormData.name,
         title: editFormData.title,
         price: syncedBase.price,
         Discount: syncedBase.Discount,
-        stock: Math.max(0, Math.floor(Number(editFormData.stock ?? 0))),
+        stock: computedStock,
         description: editFormData.description,
         CategoryId: editFormData.CategoryId,
         productImg: editFormData.productImg,
         isTrending: Boolean(editFormData.isTrending),
-        sizePricing: cleanedEditTiers,
+        sizePricing: cleanedEditSizes,
         sizeChartImg: editFormData.sizeChartImg?.trim() || null,
         instructions: editFormData.instructions?.trim() || null,
       };
@@ -774,16 +1129,24 @@ const CreateProductsPage = () => {
               required
             />
 
-            <Input
-              label="Stock Quantity (Pieces)"
-              name="stock"
-              type="number"
-              min="0"
-              value={formData.stock}
-              onChange={handleChange}
-              placeholder="e.g. 3 (0 = Out of Stock)"
-              required
-            />
+            <div>
+              <Input
+                label="Stock Quantity (Pieces)"
+                name="stock"
+                type="number"
+                min="0"
+                value={addSizes.length > 0 ? String(computeTotalStockFromSizes(addSizes, 0)) : formData.stock}
+                onChange={handleChange}
+                placeholder="e.g. 3 (0 = Out of Stock)"
+                disabled={addSizes.length > 0}
+                required={addSizes.length === 0}
+              />
+              {addSizes.length > 0 && (
+                <p className="text-[10px] text-orange-600 font-semibold mt-1">
+                  Auto-calculated from sizes below
+                </p>
+              )}
+            </div>
 
             {/* Category Dropdown */}
             <div>
@@ -829,15 +1192,18 @@ const CreateProductsPage = () => {
             />
           </div>
 
-          <SizePricingFieldsPanel
-            enabled={addUseSizePricing}
-            onToggle={setAddUseSizePricing}
-            tiers={addSizePricing}
-            onTierChange={(idx, field, val) =>
-              setAddSizePricing((prev) =>
-                prev.map((row, i) => (i === idx ? { ...row, [field]: val } : row))
-              )
-            }
+          <SizeAvailabilityPanel
+            presetKey={addPresetKey}
+            onPresetChange={setAddPresetKey}
+            sizes={addSizes}
+            onSizesChange={setAddSizes}
+            useSizePricing={addUseSizePricing}
+            onToggleSizePricing={(checked) => {
+              setAddUseSizePricing(checked);
+              if (checked && addSizes.length === 0) {
+                setAddSizes(getPresetSizes(addPresetKey).map(normalizeSizeDraftRow));
+              }
+            }}
             sizeChartImg={addSizeChartImg}
             onSizeChartImgChange={setAddSizeChartImg}
             instructions={addInstructions}
@@ -1177,7 +1543,7 @@ const CreateProductsPage = () => {
 
                       {/* Price & Discount */}
                       <td className="px-5 py-3.5">
-                        {Array.isArray(p.sizePricing) && p.sizePricing.length > 0 ? (
+                        {hasCustomSizePricing(p.sizePricing) ? (
                           <div className="space-y-1">
                             <div className="flex flex-wrap gap-1">
                               {p.sizePricing.map((tier) => (
@@ -1216,19 +1582,43 @@ const CreateProductsPage = () => {
 
                       {/* Stock Status */}
                       <td className="px-5 py-3.5">
-                        {Number(p.stock ?? 0) <= 0 ? (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-gray-900 text-white">
-                            Out of Stock (0)
-                          </span>
-                        ) : Number(p.stock) <= 3 ? (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">
-                            Low: {p.stock} left
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            {p.stock} pcs
-                          </span>
-                        )}
+                        <div className="space-y-1.5">
+                          {Number(p.stock ?? 0) <= 0 ? (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-gray-900 text-white">
+                              Out of Stock (0)
+                            </span>
+                          ) : Number(p.stock) <= 3 ? (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">
+                              Low: {p.stock} left
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              {p.stock} pcs
+                            </span>
+                          )}
+
+                          {Array.isArray(p.sizePricing) && p.sizePricing.length > 0 && hasPerSizeStock(p.sizePricing) && (
+                            <div className="flex flex-wrap gap-1 max-w-[200px]">
+                              {p.sizePricing.map((s) => {
+                                const qty = Math.max(0, Math.floor(Number(s.stock) || 0));
+                                return (
+                                  <span
+                                    key={s.code}
+                                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                                      qty <= 0
+                                        ? 'bg-red-50 text-red-500 border-red-200 line-through'
+                                        : qty <= 3
+                                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    }`}
+                                  >
+                                    {s.label || s.code}: {qty}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
                       </td>
 
                       {/* Trending Toggle Button */}
@@ -1366,11 +1756,21 @@ const CreateProductsPage = () => {
                   <input
                     type="number"
                     min="0"
-                    value={editFormData.stock ?? 0}
+                    value={
+                      Array.isArray(editFormData.sizes) && editFormData.sizes.length > 0
+                        ? computeTotalStockFromSizes(editFormData.sizes, 0)
+                        : editFormData.stock ?? 0
+                    }
                     onChange={(e) => setEditFormData({ ...editFormData, stock: e.target.value })}
-                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"
-                    required
+                    disabled={Array.isArray(editFormData.sizes) && editFormData.sizes.length > 0}
+                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-600"
+                    required={!(Array.isArray(editFormData.sizes) && editFormData.sizes.length > 0)}
                   />
+                  {Array.isArray(editFormData.sizes) && editFormData.sizes.length > 0 && (
+                    <p className="text-[10px] text-orange-600 font-semibold mt-0.5">
+                      Auto-calculated from sizes
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -1412,25 +1812,24 @@ const CreateProductsPage = () => {
                 />
               </div>
 
-              <SizePricingFieldsPanel
-                enabled={Boolean(editFormData.useSizePricing)}
-                onToggle={(checked) =>
+              <SizeAvailabilityPanel
+                presetKey={editFormData.presetKey || 'clothing'}
+                onPresetChange={(nextKey) =>
+                  setEditFormData((prev) => ({ ...prev, presetKey: nextKey }))
+                }
+                sizes={editFormData.sizes || []}
+                onSizesChange={(nextSizes) =>
+                  setEditFormData((prev) => ({ ...prev, sizes: nextSizes }))
+                }
+                useSizePricing={Boolean(editFormData.useSizePricing)}
+                onToggleSizePricing={(checked) =>
                   setEditFormData((prev) => ({
                     ...prev,
                     useSizePricing: checked,
-                    sizePricing:
-                      Array.isArray(prev.sizePricing) && prev.sizePricing.length > 0
-                        ? prev.sizePricing
-                        : cloneDefaultTiers(),
-                  }))
-                }
-                tiers={editFormData.sizePricing || cloneDefaultTiers()}
-                onTierChange={(idx, field, val) =>
-                  setEditFormData((prev) => ({
-                    ...prev,
-                    sizePricing: (prev.sizePricing || cloneDefaultTiers()).map((row, i) =>
-                      i === idx ? { ...row, [field]: val } : row
-                    ),
+                    sizes:
+                      checked && (!Array.isArray(prev.sizes) || prev.sizes.length === 0)
+                        ? getPresetSizes(prev.presetKey || 'clothing').map(normalizeSizeDraftRow)
+                        : prev.sizes || [],
                   }))
                 }
                 sizeChartImg={editFormData.sizeChartImg || ''}

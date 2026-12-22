@@ -76,6 +76,9 @@ export const validateAndTransitionOrderStatus = async ({
               price: true,
               Discount: true,
               productImg: true,
+              stock: true,
+              sizePricing: true,
+              CategoryId: true,
             },
           },
         },
@@ -188,6 +191,9 @@ export const validateAndTransitionOrderStatus = async ({
               price: true,
               Discount: true,
               productImg: true,
+              stock: true,
+              sizePricing: true,
+              CategoryId: true,
             },
           },
         },
@@ -195,17 +201,79 @@ export const validateAndTransitionOrderStatus = async ({
     },
   });
 
-  // Restore product stock & decrement promo usageCount on cancellation
+  // Restore product stock (per-size when configured) & decrement promo usageCount on cancellation
   if (targetStatus === "CANCELLED") {
+    const restoreMap = new Map();
+    const touchedCatIds = [];
+
     for (const item of order.orderItems || []) {
-      if (item.productId) {
+      if (!item.productId || !item.product) continue;
+      const qty = Math.max(1, Number(item.quantity) || 1);
+      if (item.product.CategoryId) touchedCatIds.push(item.product.CategoryId);
+
+      const state = restoreMap.get(item.productId) || {
+        stock: Math.max(0, Math.floor(Number(item.product.stock) || 0)),
+        sizePricing: Array.isArray(item.product.sizePricing)
+          ? item.product.sizePricing.map((r) => ({ ...r }))
+          : null,
+      };
+
+      const hasSizeStock =
+        state.sizePricing &&
+        state.sizePricing.some((t) => t?.stock !== undefined && t?.stock !== null && t?.stock !== "");
+
+      if (hasSizeStock) {
+        const rawVar = String(item.variant || "").trim();
+        const prefixMatch = rawVar.match(/size\s*:\s*(.+)$/i);
+        const extracted = (prefixMatch ? prefixMatch[1] : rawVar).trim().toLowerCase();
+        const idx = state.sizePricing.findIndex(
+          (t) =>
+            String(t?.code || "").trim().toLowerCase() === extracted ||
+            String(t?.label || "").trim().toLowerCase() === extracted
+        );
+        if (idx !== -1) {
+          state.sizePricing[idx].stock = Math.max(0, Math.floor(Number(state.sizePricing[idx].stock) || 0)) + qty;
+          state.stock = state.sizePricing.reduce(
+            (sum, t) => sum + Math.max(0, Math.floor(Number(t?.stock) || 0)),
+            0
+          );
+        } else {
+          state.stock += qty;
+        }
+      } else {
+        state.stock += qty;
+      }
+
+      restoreMap.set(item.productId, state);
+    }
+
+    await Promise.all(
+      Array.from(restoreMap.entries()).map(([pid, nextState]) =>
         prisma.products
           .update({
-            where: { id: item.productId },
-            data: { stock: { increment: Number(item.quantity) || 1 } },
+            where: { id: pid },
+            data: {
+              stock: nextState.stock,
+              ...(nextState.sizePricing ? { sizePricing: nextState.sizePricing } : {}),
+            },
           })
-          .catch(() => {});
-      }
+          .catch(() => {})
+      )
+    );
+
+    if (restoreMap.size > 0) {
+      fastCacheInvalidate();
+      const cacheKeys = [
+        "products:all",
+        "storefront:home",
+        "products:new-arrivals",
+        "products:trending",
+        "products:top-discounted",
+        ...Array.from(restoreMap.keys()).map((pid) => `product:${pid}`),
+        ...new Set(touchedCatIds.map((cid) => `category:products:${cid}`)),
+        ...new Set(touchedCatIds.map((cid) => `products:category:${cid}`)),
+      ];
+      redis.del(...cacheKeys).catch(() => {});
     }
 
     if (order.promoCode) {
