@@ -990,10 +990,10 @@ export const getProductsByCategoryIdService = async (CategoryId) => {
 
 export const getTrendingProductsService = async () => {
   try {
-    // 1. Fetch products manually marked as trending by Admin
+    // 1. Fetch ALL products manually marked as trending by Admin (safe upper cap 50)
     const adminTrending = await prisma.products.findMany({
       where: { isTrending: true },
-      take: 6,
+      take: 50,
       orderBy: { createdAt: 'desc' },
       select: PRODUCT_CARD_SELECT,
     });

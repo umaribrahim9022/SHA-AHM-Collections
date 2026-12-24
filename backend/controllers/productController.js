@@ -369,7 +369,7 @@ export const getAllProducts = async (req, res) => {
 export const getStorefrontHome = async (req, res) => {
   try {
     const cacheKey = "storefront:home";
-    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=120");
+    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=10, stale-while-revalidate=20");
 
     const memCached = fastCacheGet(cacheKey);
     if (memCached) {

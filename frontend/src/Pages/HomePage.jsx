@@ -1,4 +1,5 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
+import { Link } from 'react-router-dom';
 import { cachedGet, primeCache } from '../utils/apiClient';
 import Navbar from '../Home/NavBar';
 import Hero from '../Home/Hero';
@@ -146,10 +147,25 @@ const HomePage = () => {
           );
         })()}
 
-        {/* Section: Best Sellers List */}
+        {/* Section: Trending Now List */}
         <section id="trending" className="py-8 sm:py-12 w-full px-4 sm:px-6 lg:px-10">
-          <div className="flex items-center justify-between gap-2 mb-6 sm:mb-8">
-            <h2 className="text-lg sm:text-xl font-bold">Best Sellers</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
+            <div className="flex items-center gap-3">
+              <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
+                <span>Trending Now</span>
+                {bestSellers.length > 0 && (
+                  <span className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold rounded-full bg-orange-100 text-orange-700 border border-orange-200">
+                    {bestSellers.length}
+                  </span>
+                )}
+              </h2>
+              <Link
+                to="/trending"
+                className="text-xs font-bold text-orange-600 hover:text-orange-700 hover:underline transition-colors"
+              >
+                View All →
+              </Link>
+            </div>
             <GridViewToggle value={bestSellersCols} onChange={setBestSellersCols} />
           </div>
           <div className={`grid ${getGridColsClass(bestSellersCols)}`}>
