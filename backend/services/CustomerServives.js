@@ -579,6 +579,17 @@ export const getAllProductsService = async () => {
 
 
 
+const getCategorySortRank = (name = '') => {
+  const n = String(name || '').toLowerCase().trim();
+  if (n.includes('casual')) return 0;
+  if (n.includes('party')) return 1;
+  if (n.includes('embroid')) return 2;
+  if (n.includes('bridal')) return 3;
+  if (n.includes('under garment') || n.includes('undergarment')) return 4;
+  if (n.includes('silicon')) return 5;
+  return 99;
+};
+
 export const getAllCategoriesService = async () => {
   try {
     const categories = await prisma.categories.findMany({
@@ -586,7 +597,11 @@ export const getAllCategoriesService = async () => {
         createdAt: 'desc',
       },
     });
-    return categories;
+    return categories.sort((a, b) => {
+      const rankDiff = getCategorySortRank(a?.name) - getCategorySortRank(b?.name);
+      if (rankDiff !== 0) return rankDiff;
+      return new Date(b?.createdAt || 0).getTime() - new Date(a?.createdAt || 0).getTime();
+    });
   } catch (error) {
     console.error('Error in getAllCategoriesService:', error);
     throw error;

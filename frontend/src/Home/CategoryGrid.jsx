@@ -142,7 +142,7 @@ const CategoryGrid = ({ initialCategories = [] }) => {
     if (hasRealImg) {
       return (
         <img
-          src={optimizeImageUrl(resolvedImg, 700)}
+          src={optimizeImageUrl(resolvedImg, 1400)}
           alt={catName}
           loading="lazy"
           decoding="async"
