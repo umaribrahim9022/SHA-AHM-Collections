@@ -5,8 +5,12 @@ import { Toaster } from "sonner";
 import ProtectedRoute from "./Routes/Protectedroutes";
 import PublicRoute from "./Routes/Publicroutes";
 import HomePage from "./Pages/HomePage";
+import MaintenancePage from "./Pages/MaintenancePage";
 import CustomCursor from "./Components/CustomCursor";
 import ScrollArrow from "./Components/ScrollArrow";
+
+// Toggle to false to reopen the public storefront
+const MAINTENANCE_MODE = true;
 
 const LoginPage = lazy(() => import("./Pages/LoginPage"));
 const SignupPage = lazy(() => import("./Pages/SignupPage"));
@@ -115,26 +119,34 @@ function App() {
             />
           </Route>
 
-          <Route path="/product/:id" element={<ProductDetail />} />
-          <Route path="/category/:categoryId" element={<CategoryProducts />} />
-          <Route path="/discounts" element={<CollectionPage type="discounts" />} />
-          <Route path="/trending" element={<CollectionPage type="trending" />} />
-          <Route path="/new-arrivals" element={<CollectionPage type="new-arrivals" />} />
-          <Route path="/occasion/:occasionId" element={<OccasionLookbookPage />} />
-          <Route path="/track-order" element={<TrackOrderPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          {/* Root */}
-          <Route
-            path="/"
-            element={<HomePage/>}
-          />
+          {MAINTENANCE_MODE ? (
+            <>
+              <Route path="/" element={<MaintenancePage />} />
+              <Route path="*" element={<MaintenancePage />} />
+            </>
+          ) : (
+            <>
+              <Route path="/product/:id" element={<ProductDetail />} />
+              <Route path="/category/:categoryId" element={<CategoryProducts />} />
+              <Route path="/discounts" element={<CollectionPage type="discounts" />} />
+              <Route path="/trending" element={<CollectionPage type="trending" />} />
+              <Route path="/new-arrivals" element={<CollectionPage type="new-arrivals" />} />
+              <Route path="/occasion/:occasionId" element={<OccasionLookbookPage />} />
+              <Route path="/track-order" element={<TrackOrderPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              {/* Root */}
+              <Route
+                path="/"
+                element={<HomePage/>}
+              />
 
-
-          {/* Any unknown URL */}
-          <Route
-            path="*"
-            element={<Navigate to="/" replace />}
-          />
+              {/* Any unknown URL */}
+              <Route
+                path="*"
+                element={<Navigate to="/" replace />}
+              />
+            </>
+          )}
 
           </Routes>
         </Suspense>
