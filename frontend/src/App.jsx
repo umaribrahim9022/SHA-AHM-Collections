@@ -10,7 +10,7 @@ import CustomCursor from "./Components/CustomCursor";
 import ScrollArrow from "./Components/ScrollArrow";
 
 // Toggle to false to reopen the public storefront
-const MAINTENANCE_MODE = true;
+const MAINTENANCE_MODE = false;
 
 const LoginPage = lazy(() => import("./Pages/LoginPage"));
 const SignupPage = lazy(() => import("./Pages/SignupPage"));
