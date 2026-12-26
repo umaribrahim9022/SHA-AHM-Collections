@@ -22,6 +22,8 @@ import {
   CLOTHING_SIZES,
   UNDERGARMENT_SIZES,
   SILICON_SIZE_TIERS,
+  SILICON_CHART_SIZES,
+  SILICON_SIZE_CHART_ROWS,
   DEFAULT_CARE_INSTRUCTIONS,
   hasCustomSizePricing,
   hasPerSizeStock,
@@ -30,6 +32,8 @@ import {
   getPresetSizes,
   detectPresetKeyFromSizes,
   isSiliconCategory,
+  parseInstructionsAndChart,
+  serializeInstructionsAndChart,
 } from '../../utils/sizeOptions';
 import { toast } from 'sonner';
 
@@ -39,6 +43,7 @@ const PRESET_OPTIONS = [
   { key: 'clothing', label: 'Standard (XS–Free Size)', list: CLOTHING_SIZES },
   { key: 'undergarments', label: 'Undergarments (32–52)', list: UNDERGARMENT_SIZES },
   { key: 'silicon', label: 'Silicon (S / M / L)', list: SILICON_SIZE_TIERS },
+  { key: 'silicon-numeric', label: 'Silicon Chart (Size 2–12)', list: SILICON_CHART_SIZES },
 ];
 
 const computeDiscountPct = (beforePrice, afterPrice) => {
@@ -92,15 +97,57 @@ const SizeAvailabilityPanel = ({
   onSizeChartImgChange,
   instructions,
   onInstructionsChange,
+  chartRows = [],
+  onChartRowsChange,
   onUploadChart,
   isUploadingChart,
 }) => {
   const chartFileRef = useRef(null);
   const [customSizeInput, setCustomSizeInput] = useState('');
+  const safeChartRows = Array.isArray(chartRows) ? chartRows : [];
+  const shouldDefaultOpenChart =
+    presetKey === 'silicon' || presetKey === 'silicon-numeric' || safeChartRows.length > 0;
+  const [showChartEditor, setShowChartEditor] = useState(shouldDefaultOpenChart);
+
+  useEffect(() => {
+    if (shouldDefaultOpenChart) {
+      setShowChartEditor(true);
+    }
+  }, [shouldDefaultOpenChart]);
 
   const activePreset = PRESET_OPTIONS.find((p) => p.key === presetKey) || PRESET_OPTIONS[0];
   const presetList = activePreset.list;
   const selectedCodes = new Set(sizes.map((s) => String(s.code || s.label).toLowerCase()));
+  const sizeByCodeMap = new Map(
+    sizes.map((s) => [String(s.code || s.label).toLowerCase(), s])
+  );
+
+  const updateChartRow = (idx, field, val) => {
+    if (!onChartRowsChange) return;
+    onChartRowsChange(
+      safeChartRows.map((row, i) => (i === idx ? { ...row, [field]: val } : row))
+    );
+  };
+
+  const addChartRow = () => {
+    if (!onChartRowsChange) return;
+    onChartRowsChange([
+      ...safeChartRows,
+      { size: '', group: 'Small', braSizes: '', weight: '', height: '', width: '', depth: '' },
+    ]);
+  };
+
+  const removeChartRow = (idx) => {
+    if (!onChartRowsChange) return;
+    onChartRowsChange(safeChartRows.filter((_, i) => i !== idx));
+  };
+
+  const loadDefaultSiliconChart = () => {
+    if (!onChartRowsChange) return;
+    onChartRowsChange(SILICON_SIZE_CHART_ROWS.map((r) => ({ ...r })));
+    setShowChartEditor(true);
+    toast.success('Default Silicon Size Chart (2–12) loaded!');
+  };
 
   const totalPieces = sizes.reduce(
     (sum, s) => sum + Math.max(0, Math.floor(Number(s.stock) || 0)),
@@ -259,20 +306,38 @@ const SizeAvailabilityPanel = ({
       <div className="space-y-2">
         <div className="flex flex-wrap gap-2">
           {presetList.map((chip) => {
-            const isSelected = selectedCodes.has(String(chip.code || chip.label).toLowerCase());
+            const chipKey = String(chip.code || chip.label).toLowerCase();
+            const isSelected = selectedCodes.has(chipKey);
+            const matchedRow = sizeByCodeMap.get(chipKey);
+            const chipQty = matchedRow ? Math.max(0, Math.floor(Number(matchedRow.stock) || 0)) : 0;
             return (
               <button
                 key={chip.code}
                 type="button"
                 onClick={() => toggleChip(chip)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
                   isSelected
                     ? 'bg-gray-900 text-white border-gray-900 shadow-xs'
                     : 'bg-white text-gray-700 border-gray-200 hover:border-orange-400 hover:text-orange-700'
                 }`}
               >
-                {chip.label}
-                {isSelected && <span className="ml-1 text-orange-300">✓</span>}
+                <span>{chip.label}</span>
+                {isSelected && (
+                  <>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
+                        chipQty <= 0
+                          ? 'bg-red-500 text-white'
+                          : chipQty <= 3
+                          ? 'bg-amber-400 text-gray-900'
+                          : 'bg-emerald-500 text-white'
+                      }`}
+                    >
+                      {chipQty} pcs
+                    </span>
+                    <span className="text-orange-300">✓</span>
+                  </>
+                )}
               </button>
             );
           })}
@@ -311,9 +376,9 @@ const SizeAvailabilityPanel = ({
                 <th className="px-3 py-2">Size</th>
                 <th className="px-3 py-2">Pieces Available</th>
                 <th className="px-3 py-2">Status</th>
+                <th className="px-3 py-2">Hint / Size Note</th>
                 {useSizePricing && (
                   <>
-                    <th className="px-3 py-2">Hint</th>
                     <th className="px-3 py-2">Before (Rs.)</th>
                     <th className="px-3 py-2">After (Rs.)</th>
                     <th className="px-3 py-2">Disc.</th>
@@ -373,17 +438,17 @@ const SizeAvailabilityPanel = ({
                         </span>
                       )}
                     </td>
+                    <td className="px-3 py-2">
+                      <input
+                        type="text"
+                        value={row.hint || ''}
+                        onChange={(e) => updateRowField(idx, 'hint', e.target.value)}
+                        placeholder="e.g. Sizes 2–4 (150g–250g)"
+                        className="w-full min-w-[140px] px-2 py-1 border border-gray-200 rounded-md focus:outline-none focus:border-orange-500"
+                      />
+                    </td>
                     {useSizePricing && (
                       <>
-                        <td className="px-3 py-2">
-                          <input
-                            type="text"
-                            value={row.hint || ''}
-                            onChange={(e) => updateRowField(idx, 'hint', e.target.value)}
-                            placeholder="Optional hint"
-                            className="w-full min-w-[120px] px-2 py-1 border border-gray-200 rounded-md focus:outline-none focus:border-orange-500"
-                          />
-                        </td>
                         <td className="px-3 py-2">
                           <input
                             type="number"
@@ -467,7 +532,7 @@ const SizeAvailabilityPanel = ({
               className="inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold bg-gray-900 hover:bg-orange-600 text-white rounded-lg disabled:opacity-50 cursor-pointer shrink-0"
             >
               {isUploadingChart ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-              <span>{isUploadingChart ? 'Uploading...' : 'Upload'}</span>
+              <span>{isUploadingChart ? 'Uploading...' : sizeChartImg ? 'Upload / Change' : 'Upload'}</span>
             </button>
             <input
               ref={chartFileRef}
@@ -482,8 +547,17 @@ const SizeAvailabilityPanel = ({
             />
           </div>
           {sizeChartImg && (
-            <div className="rounded-lg border border-gray-200 bg-white p-1.5 max-h-32 overflow-hidden flex items-center justify-center">
-              <img src={sizeChartImg} alt="Size chart preview" className="max-h-28 w-auto object-contain" />
+            <div className="relative rounded-lg border border-gray-200 bg-white p-1.5 max-h-36 overflow-hidden flex items-center justify-center">
+              <img src={sizeChartImg} alt="Size chart preview" className="max-h-32 w-auto object-contain" />
+              <button
+                type="button"
+                onClick={() => onSizeChartImgChange('')}
+                className="absolute top-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold bg-red-600 hover:bg-red-700 text-white rounded-md shadow cursor-pointer"
+                title="Remove size chart image"
+              >
+                <X className="w-3 h-3" />
+                Remove
+              </button>
             </div>
           )}
         </div>
@@ -501,6 +575,167 @@ const SizeAvailabilityPanel = ({
           />
         </div>
       </div>
+
+      {/* Editable Size Chart Table (Silicon & Optional Custom Table) */}
+      {onChartRowsChange && (
+        <div className="rounded-lg border border-orange-200 bg-white overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowChartEditor((prev) => !prev)}
+            className="w-full px-3.5 py-2.5 bg-orange-50/70 hover:bg-orange-100/70 flex items-center justify-between gap-2 text-left cursor-pointer transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <Ruler className="w-3.5 h-3.5 text-orange-600" />
+              <span className="text-xs font-bold text-gray-900">
+                Size Chart Table (Editable Sizes &amp; Measurements)
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-white border border-orange-200 text-[10px] font-bold text-orange-700">
+                {safeChartRows.length} row(s)
+              </span>
+            </div>
+            <ChevronDown
+              className={`w-4 h-4 text-gray-500 transition-transform ${showChartEditor ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {showChartEditor && (
+            <div className="p-3.5 space-y-3 border-t border-orange-100">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] text-gray-500">
+                  Edit size chart numbers, bra sizes, weights, and dimensions shown to customers in the Size Guide &amp; modal.
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={addChartRow}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold bg-gray-900 hover:bg-orange-600 text-white rounded-md cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" /> Add Row
+                  </button>
+                  <button
+                    type="button"
+                    onClick={loadDefaultSiliconChart}
+                    className="px-2.5 py-1 text-[11px] font-semibold bg-white border border-orange-200 text-orange-700 hover:bg-orange-50 rounded-md cursor-pointer"
+                  >
+                    {safeChartRows.length > 0 ? 'Reset to Default (2–12)' : 'Load Default Silicon Chart (2–12)'}
+                  </button>
+                  {safeChartRows.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onChartRowsChange([])}
+                      className="px-2.5 py-1 text-[11px] font-semibold bg-white border border-red-200 text-red-600 hover:bg-red-50 rounded-md cursor-pointer"
+                    >
+                      Clear Chart Table
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {safeChartRows.length > 0 ? (
+                <div className="overflow-x-auto border border-gray-200 rounded-lg">
+                  <table className="w-full text-left text-[11px]">
+                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-bold">
+                      <tr>
+                        <th className="px-2 py-2">Size</th>
+                        <th className="px-2 py-2">Tier / Group</th>
+                        <th className="px-2 py-2">Suitable Bra Sizes</th>
+                        <th className="px-2 py-2">Weight</th>
+                        <th className="px-2 py-2">H (cm)</th>
+                        <th className="px-2 py-2">W (cm)</th>
+                        <th className="px-2 py-2">D (cm)</th>
+                        <th className="px-2 py-2 text-right">Del</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {safeChartRows.map((row, idx) => (
+                        <tr key={idx}>
+                          <td className="px-2 py-1.5">
+                            <input
+                              type="text"
+                              value={row.size ?? ''}
+                              onChange={(e) => updateChartRow(idx, 'size', e.target.value)}
+                              placeholder="2"
+                              className="w-14 px-2 py-1 border border-gray-200 rounded focus:outline-none focus:border-orange-500 font-bold"
+                            />
+                          </td>
+                          <td className="px-2 py-1.5">
+                            <input
+                              type="text"
+                              value={row.group ?? ''}
+                              onChange={(e) => updateChartRow(idx, 'group', e.target.value)}
+                              placeholder="Small"
+                              className="w-24 px-2 py-1 border border-gray-200 rounded focus:outline-none focus:border-orange-500"
+                            />
+                          </td>
+                          <td className="px-2 py-1.5">
+                            <input
+                              type="text"
+                              value={row.braSizes ?? ''}
+                              onChange={(e) => updateChartRow(idx, 'braSizes', e.target.value)}
+                              placeholder="30B, 32A, 34AA"
+                              className="w-40 px-2 py-1 border border-gray-200 rounded focus:outline-none focus:border-orange-500"
+                            />
+                          </td>
+                          <td className="px-2 py-1.5">
+                            <input
+                              type="text"
+                              value={row.weight ?? ''}
+                              onChange={(e) => updateChartRow(idx, 'weight', e.target.value)}
+                              placeholder="150g"
+                              className="w-18 px-2 py-1 border border-gray-200 rounded focus:outline-none focus:border-orange-500"
+                            />
+                          </td>
+                          <td className="px-2 py-1.5">
+                            <input
+                              type="text"
+                              value={row.height ?? ''}
+                              onChange={(e) => updateChartRow(idx, 'height', e.target.value)}
+                              placeholder="11.5"
+                              className="w-16 px-2 py-1 border border-gray-200 rounded focus:outline-none focus:border-orange-500"
+                            />
+                          </td>
+                          <td className="px-2 py-1.5">
+                            <input
+                              type="text"
+                              value={row.width ?? ''}
+                              onChange={(e) => updateChartRow(idx, 'width', e.target.value)}
+                              placeholder="13.5"
+                              className="w-16 px-2 py-1 border border-gray-200 rounded focus:outline-none focus:border-orange-500"
+                            />
+                          </td>
+                          <td className="px-2 py-1.5">
+                            <input
+                              type="text"
+                              value={row.depth ?? ''}
+                              onChange={(e) => updateChartRow(idx, 'depth', e.target.value)}
+                              placeholder="3"
+                              className="w-16 px-2 py-1 border border-gray-200 rounded focus:outline-none focus:border-orange-500"
+                            />
+                          </td>
+                          <td className="px-2 py-1.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => removeChartRow(idx)}
+                              className="p-1 text-gray-400 hover:text-red-600 rounded cursor-pointer"
+                              title="Delete row"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-gray-200 p-3 text-[11px] text-gray-500">
+                  No custom chart rows set. Click <strong>Load Default Silicon Chart (2–12)</strong> or <strong>+ Add Row</strong> to customize measurements.
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
@@ -548,7 +783,10 @@ const CreateProductsPage = () => {
   const [addUseSizePricing, setAddUseSizePricing] = useState(false);
   const [addSizeChartImg, setAddSizeChartImg] = useState('');
   const [addInstructions, setAddInstructions] = useState('');
+  const [addChartRows, setAddChartRows] = useState([]);
   const [isUploadingChart, setIsUploadingChart] = useState(false);
+  const [isUploadingEditCover, setIsUploadingEditCover] = useState(false);
+  const editCoverFileRef = useRef(null);
 
   const fetchProducts = async () => {
     setProductsLoading(true);
@@ -617,6 +855,9 @@ const CreateProductsPage = () => {
         );
         if (!addInstructions.trim()) setAddInstructions(DEFAULT_CARE_INSTRUCTIONS);
         if (!addSizeChartImg.trim()) setAddSizeChartImg('/products/silicon-size-chart.webp');
+        setAddChartRows((prev) =>
+          prev.length > 0 ? prev : SILICON_SIZE_CHART_ROWS.map((r) => ({ ...r }))
+        );
       } else {
         setAddUseSizePricing(false);
       }
@@ -795,7 +1036,7 @@ const CreateProductsPage = () => {
         isTrending: Boolean(formData.isTrending),
         sizePricing: cleanedSizes,
         sizeChartImg: addSizeChartImg.trim() || null,
-        instructions: addInstructions.trim() || null,
+        instructions: serializeInstructionsAndChart(addInstructions, addChartRows),
       };
 
       await axios.post(`${BACKEND_URL}/createProduct`, payload, {
@@ -820,6 +1061,7 @@ const CreateProductsPage = () => {
       setAddUseSizePricing(false);
       setAddSizeChartImg('');
       setAddInstructions('');
+      setAddChartRows([]);
       removeImage();
       fetchProducts();
     } catch (error) {
@@ -871,6 +1113,7 @@ const CreateProductsPage = () => {
     const customPricing = hasCustomSizePricing(savedEntries);
     const isSilicon = isSiliconCategory(catName, titleStr);
     const detectedPreset = detectPresetKeyFromSizes(savedEntries, catName, titleStr);
+    const { careText, chartRows } = parseInstructionsAndChart(product.instructions || '');
     const initialSizes =
       savedEntries.length > 0
         ? savedEntries.map((row) =>
@@ -900,13 +1143,35 @@ const CreateProductsPage = () => {
       productImg: product.productImg || '',
       isTrending: Boolean(product.isTrending),
       presetKey: detectedPreset,
-      useSizePricing: customPricing || isSilicon,
+      useSizePricing: savedEntries.length > 0 ? customPricing : isSilicon,
       sizes: initialSizes,
       sizeChartImg:
         product.sizeChartImg || (isSilicon ? '/products/silicon-size-chart.webp' : ''),
-      instructions:
-        product.instructions || (isSilicon ? DEFAULT_CARE_INSTRUCTIONS : ''),
+      instructions: careText || (isSilicon ? DEFAULT_CARE_INSTRUCTIONS : ''),
+      chartRows:
+        chartRows && chartRows.length > 0
+          ? chartRows
+          : isSilicon
+          ? SILICON_SIZE_CHART_ROWS.map((r) => ({ ...r }))
+          : [],
     });
+  };
+
+  const handleUploadEditCover = async (file) => {
+    if (!file || !file.type.startsWith('image/')) {
+      toast.error('Please select a valid image file (PNG, JPG, WEBP).');
+      return;
+    }
+    setIsUploadingEditCover(true);
+    try {
+      const url = await uploadSingleImageUrl(file, 1400);
+      setEditFormData((prev) => ({ ...prev, productImg: url }));
+      toast.success('Product image uploaded!');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to upload product image.');
+    } finally {
+      setIsUploadingEditCover(false);
+    }
   };
 
   const handleDuplicateProduct = (product) => {
@@ -918,6 +1183,7 @@ const CreateProductsPage = () => {
     const savedEntries = Array.isArray(product.sizePricing) ? product.sizePricing : [];
     const catName = product.category?.name || '';
     const titleStr = product.title || product.name || '';
+    const { careText, chartRows } = parseInstructionsAndChart(product.instructions || '');
     setFormData({
       name: product.name ? `${product.name} (Copy)` : '',
       price: product.price ?? '',
@@ -932,7 +1198,8 @@ const CreateProductsPage = () => {
     setAddSizes(savedEntries.map(normalizeSizeDraftRow));
     setAddUseSizePricing(hasCustomSizePricing(savedEntries));
     setAddSizeChartImg(product.sizeChartImg || '');
-    setAddInstructions(product.instructions || '');
+    setAddInstructions(careText || '');
+    setAddChartRows(chartRows || []);
     setUploadedImages(existingImages.slice(0, 10));
     setUploadError('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1046,7 +1313,10 @@ const CreateProductsPage = () => {
         isTrending: Boolean(editFormData.isTrending),
         sizePricing: cleanedEditSizes,
         sizeChartImg: editFormData.sizeChartImg?.trim() || null,
-        instructions: editFormData.instructions?.trim() || null,
+        instructions: serializeInstructionsAndChart(
+          editFormData.instructions,
+          editFormData.chartRows
+        ),
       };
 
       const res = await axios.put(`${BACKEND_URL}/products/${editingProduct.id}`, payload, {
@@ -1208,6 +1478,8 @@ const CreateProductsPage = () => {
             onSizeChartImgChange={setAddSizeChartImg}
             instructions={addInstructions}
             onInstructionsChange={setAddInstructions}
+            chartRows={addChartRows}
+            onChartRowsChange={setAddChartRows}
             onUploadChart={(file) => handleUploadChart(file, setAddSizeChartImg)}
             isUploadingChart={isUploadingChart}
           />
@@ -1696,7 +1968,7 @@ const CreateProductsPage = () => {
       {/* ─── EDIT PRODUCT MODAL ─────────────────────────────────────────── */}
       {editingProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-base font-bold text-gray-900">Edit Product</h3>
               <button
@@ -1791,14 +2063,46 @@ const CreateProductsPage = () => {
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">Image URL</label>
-                <input
-                  type="url"
-                  value={editFormData.productImg}
-                  onChange={(e) => setEditFormData({ ...editFormData, productImg: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"
-                  required
-                />
+                <label className="block font-semibold mb-1">Product Image URL (or Upload / Change)</label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="url"
+                    value={editFormData.productImg}
+                    onChange={(e) => setEditFormData({ ...editFormData, productImg: e.target.value })}
+                    className="flex-1 px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => editCoverFileRef.current?.click()}
+                    disabled={isUploadingEditCover}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-gray-900 hover:bg-orange-600 text-white rounded-lg disabled:opacity-50 cursor-pointer shrink-0"
+                  >
+                    {isUploadingEditCover ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                    <span>{isUploadingEditCover ? 'Uploading...' : 'Upload / Change'}</span>
+                  </button>
+                  <input
+                    ref={editCoverFileRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleUploadEditCover(file);
+                      e.target.value = '';
+                    }}
+                  />
+                </div>
+                {editFormData.productImg && (
+                  <div className="mt-2 inline-flex items-center gap-2 p-1.5 rounded-lg border border-gray-200 bg-gray-50">
+                    <img
+                      src={editFormData.productImg}
+                      alt="Product cover preview"
+                      className="w-12 h-12 rounded object-cover"
+                    />
+                    <span className="text-[11px] text-gray-500 pr-2">Current cover image</span>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -1839,6 +2143,10 @@ const CreateProductsPage = () => {
                 instructions={editFormData.instructions || ''}
                 onInstructionsChange={(val) =>
                   setEditFormData((prev) => ({ ...prev, instructions: val }))
+                }
+                chartRows={editFormData.chartRows || []}
+                onChartRowsChange={(rows) =>
+                  setEditFormData((prev) => ({ ...prev, chartRows: rows }))
                 }
                 onUploadChart={(file) =>
                   handleUploadChart(file, (url) =>

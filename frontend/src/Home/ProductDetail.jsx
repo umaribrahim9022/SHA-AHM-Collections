@@ -44,6 +44,7 @@ import {
   isSiliconCategory,
   hasCustomSizePricing as checkCustomSizePricing,
   hasPerSizeStock as checkPerSizeStock,
+  parseInstructionsAndChart,
 } from '../utils/sizeOptions';
 import Navbar from './NavBar';
 import Footer from './Footer';
@@ -468,25 +469,40 @@ const ProductDetail = () => {
   let originalPrice = null;
   let discountBadge = null;
   let resolvedSizeChartImg = '/products/silicon-size-chart.webp';
-  let resolvedCareLines = DEFAULT_CARE_INSTRUCTIONS.split(/\r?\n/).filter(Boolean);
+  const { careText: parsedCareText, chartRows: parsedChartRows } = parseInstructionsAndChart(
+    product?.instructions || ''
+  );
+  const resolvedSiliconChartRows =
+    parsedChartRows && parsedChartRows.length > 0
+      ? parsedChartRows
+      : SILICON_SIZE_CHART_ROWS;
+  let resolvedCareLines = isSiliconProduct
+    ? DEFAULT_CARE_INSTRUCTIONS.split(/\r?\n/).filter(Boolean)
+    : [];
 
   if (product) {
     if (product.sizeChartImg) {
       resolvedSizeChartImg = product.sizeChartImg;
     }
 
-    if (product.instructions && String(product.instructions).trim()) {
-      resolvedCareLines = String(product.instructions)
+    if (parsedCareText && parsedCareText.trim()) {
+      resolvedCareLines = parsedCareText
         .split(/\r?\n/)
         .map((line) => line.replace(/^[•\-*]\s*/, '').trim())
         .filter(Boolean);
     }
 
-    if (hasCustomSizePricing || isSiliconProduct) {
+    const baseUnitPrice = computeFinalUnitPrice(product);
+
+    if (hasCustomSizePricing) {
       const pricedTier = activeSizeObj || resolvedSizes[0];
-      displayPrice = Number(pricedTier?.finalPrice || product.price || 0).toFixed(2);
+      const tierFinal =
+        Number(pricedTier?.finalPrice) > 0
+          ? Number(pricedTier.finalPrice)
+          : baseUnitPrice;
+      displayPrice = Number(tierFinal || 0).toFixed(2);
       originalPrice =
-        pricedTier && pricedTier.originalPrice > pricedTier.finalPrice
+        pricedTier && pricedTier.originalPrice > tierFinal
           ? pricedTier.originalPrice
           : null;
       discountBadge = pricedTier?.discountBadge || null;
@@ -511,6 +527,33 @@ const ProductDetail = () => {
       discountBadge = product.badge || (discountPercent > 0 ? `${discountPercent}% OFF` : null);
     }
   }
+
+  const findMatchingSizeForChartRow = (row) => {
+    const rawSize = String(row?.size || '').trim().toLowerCase();
+    const rawGroup = String(row?.group || '').trim().toLowerCase();
+    if (rawSize) {
+      const exactSize = resolvedSizes.find((s) => {
+        const c = String(s.code || '').trim().toLowerCase();
+        const l = String(s.label || '').trim().toLowerCase();
+        return (
+          c === rawSize ||
+          l === rawSize ||
+          c === `size ${rawSize}` ||
+          l === `size ${rawSize}`
+        );
+      });
+      if (exactSize) return exactSize;
+    }
+    if (rawGroup) {
+      const groupMatch = resolvedSizes.find((s) => {
+        const c = String(s.code || '').trim().toLowerCase();
+        const l = String(s.label || '').trim().toLowerCase();
+        return c === rawGroup || l === rawGroup;
+      });
+      if (groupMatch) return groupMatch;
+    }
+    return null;
+  };
 
   // Build clean variant label stored on cart item & orderItem.variant
   const getSelectedVariantLabel = () => {
@@ -748,6 +791,13 @@ const ProductDetail = () => {
                   Rs. {originalPrice}
                 </span>
               )}
+              {!isOutOfStock && !isLowStock && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold">
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  {activeSizeStock} {activeSizeStock === 1 ? 'piece' : 'pieces'} available
+                  {activeSizeObj?.label ? ` (${activeSizeObj.label})` : ''}
+                </span>
+              )}
               {isLowStock && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-extrabold animate-pulse">
                   <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
@@ -769,7 +819,7 @@ const ProductDetail = () => {
             <hr className="border-gray-100" />
 
             {hasCustomSizePricing || isSiliconProduct ? (
-              /* SIZE-WISE DYNAMIC PRICING SELECTOR */
+              /* SIZE-WISE DYNAMIC PRICING / SILICON SELECTOR */
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-extrabold uppercase tracking-wider text-gray-700">
@@ -785,11 +835,44 @@ const ProductDetail = () => {
                   </button>
                 </div>
 
+                {activeSizeObj && (
+                  <div
+                    className={`flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-bold ${
+                      activeSizeStock <= 0
+                        ? 'bg-red-50 border-red-200 text-red-700'
+                        : activeSizeStock <= 3
+                        ? 'bg-amber-50 border-amber-200 text-amber-800'
+                        : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      {activeSizeStock <= 0 ? (
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                      ) : (
+                        <Check className="w-3.5 h-3.5" />
+                      )}
+                      Selected Size: <strong>{activeSizeObj.label}</strong>
+                      {activeSizeObj.hint && (
+                        <span className="font-normal opacity-80">• {activeSizeObj.hint}</span>
+                      )}
+                    </span>
+                    <span>
+                      {activeSizeStock <= 0
+                        ? 'Out of Stock'
+                        : `${activeSizeStock} ${activeSizeStock === 1 ? 'piece' : 'pieces'} available`}
+                    </span>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {resolvedSizes.map((sz) => {
                     const available = isSizeAvailable(sz);
                     const isSelected = available && activeSizeObj?.code === sz.code;
                     const szQty = sz.stock !== null && sz.stock !== undefined ? Number(sz.stock) : null;
+                    const effectivePrice =
+                      Number(sz.finalPrice) > 0
+                        ? Number(sz.finalPrice)
+                        : computeFinalUnitPrice(product);
                     return (
                       <button
                         key={sz.code}
@@ -808,13 +891,15 @@ const ProductDetail = () => {
                           <span className={`text-sm font-extrabold ${!available ? 'line-through' : ''}`}>
                             {sz.label}
                           </span>
-                          <span
-                            className={`text-xs font-black ${
-                              !available ? 'text-gray-400' : isSelected ? 'text-white' : 'text-orange-600'
-                            }`}
-                          >
-                            Rs. {sz.finalPrice.toLocaleString()}
-                          </span>
+                          {hasCustomSizePricing && effectivePrice > 0 && (
+                            <span
+                              className={`text-xs font-black ${
+                                !available ? 'text-gray-400' : isSelected ? 'text-white' : 'text-orange-600'
+                              }`}
+                            >
+                              Rs. {effectivePrice.toLocaleString()}
+                            </span>
+                          )}
                         </div>
                         <span
                           className={`block text-[10px] mt-1 ${
@@ -826,7 +911,7 @@ const ProductDetail = () => {
                           ) : (
                             <>
                               {sz.hint}
-                              {sz.originalPrice > sz.finalPrice && (
+                              {hasCustomSizePricing && sz.originalPrice > effectivePrice && (
                                 <>
                                   {sz.hint ? ' • ' : ''}
                                   <span className="line-through opacity-80">
@@ -834,9 +919,21 @@ const ProductDetail = () => {
                                   </span>
                                 </>
                               )}
-                              {szQty !== null && szQty > 0 && szQty <= 3 && (
-                                <span className={`block font-bold mt-0.5 ${isSelected ? 'text-amber-100' : 'text-red-600'}`}>
-                                  Only {szQty} left
+                              {szQty !== null && szQty > 0 && (
+                                <span
+                                  className={`block font-bold mt-1 ${
+                                    szQty <= 3
+                                      ? isSelected
+                                        ? 'text-amber-100'
+                                        : 'text-red-600'
+                                      : isSelected
+                                      ? 'text-white'
+                                      : 'text-emerald-700'
+                                  }`}
+                                >
+                                  {szQty <= 3
+                                    ? `Only ${szQty} left`
+                                    : `${szQty} pcs available`}
                                 </span>
                               )}
                             </>
@@ -868,6 +965,35 @@ const ProductDetail = () => {
                     {isUndergarmentProduct ? 'Size Chart (32–52)' : 'Size Guide (Inches)'}
                   </button>
                 </div>
+
+                {activeSizeObj && (
+                  <div
+                    className={`flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-bold ${
+                      activeSizeStock <= 0
+                        ? 'bg-red-50 border-red-200 text-red-700'
+                        : activeSizeStock <= 3
+                        ? 'bg-amber-50 border-amber-200 text-amber-800'
+                        : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      {activeSizeStock <= 0 ? (
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                      ) : (
+                        <Check className="w-3.5 h-3.5" />
+                      )}
+                      Selected Size: <strong>{activeSizeObj.label}</strong>
+                      {activeSizeObj.hint && (
+                        <span className="font-normal opacity-80">• {activeSizeObj.hint}</span>
+                      )}
+                    </span>
+                    <span>
+                      {activeSizeStock <= 0
+                        ? 'Out of Stock'
+                        : `${activeSizeStock} ${activeSizeStock === 1 ? 'piece' : 'pieces'} available`}
+                    </span>
+                  </div>
+                )}
 
                 <div
                   className={`grid gap-2 ${
@@ -901,23 +1027,30 @@ const ProductDetail = () => {
                           <span className="block text-[9px] font-bold text-red-500 mt-0.5">
                             Out of Stock
                           </span>
-                        ) : szQty !== null && szQty > 0 && szQty <= 3 ? (
+                        ) : szQty !== null && szQty > 0 ? (
                           <span
                             className={`block text-[9px] font-bold mt-0.5 ${
-                              isSelected ? 'text-amber-100' : 'text-red-600'
+                              szQty <= 3
+                                ? isSelected
+                                  ? 'text-amber-100'
+                                  : 'text-red-600'
+                                : isSelected
+                                ? 'text-white/95'
+                                : 'text-emerald-700'
                             }`}
                           >
-                            Only {szQty} left
+                            {szQty <= 3 ? `Only ${szQty} left` : `${szQty} pcs`}
                           </span>
-                        ) : sz.hint ? (
+                        ) : null}
+                        {available && sz.hint && (
                           <span
-                            className={`block text-[9px] mt-0.5 ${
-                              isSelected ? 'text-white/90' : 'text-gray-400'
+                            className={`block text-[9px] mt-0.5 truncate ${
+                              isSelected ? 'text-white/85' : 'text-gray-400'
                             }`}
                           >
                             {sz.hint}
                           </span>
-                        ) : null}
+                        )}
                       </button>
                     );
                   })}
@@ -1026,9 +1159,13 @@ const ProductDetail = () => {
                     <label className="block text-xs font-bold uppercase tracking-wider text-gray-500">
                       Quantity
                     </label>
-                    {isLowStock && (
+                    {isLowStock ? (
                       <span className="text-[11px] font-bold text-red-600">
                         Hurry! Only {activeSizeStock} piece{activeSizeStock === 1 ? '' : 's'} remaining{activeSizeObj?.label ? ` in size ${activeSizeObj.label}` : ''}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-bold text-emerald-700">
+                        {activeSizeStock} piece{activeSizeStock === 1 ? '' : 's'} available{activeSizeObj?.label ? ` in ${activeSizeObj.label}` : ''}
                       </span>
                     )}
                   </div>
@@ -1138,11 +1275,11 @@ const ProductDetail = () => {
         </div>
 
         {/* SIZE CHART & CARE INSTRUCTIONS */}
-        {(hasCustomSizePricing || isSiliconProduct || product.sizeChartImg || product.instructions) && (
+        {(hasCustomSizePricing || isSiliconProduct || product.sizeChartImg || resolvedCareLines.length > 0 || (parsedChartRows && parsedChartRows.length > 0)) && (
           <section className="mt-14 pt-10 border-t border-gray-100">
-            <div className="rounded-3xl border border-orange-200/70 bg-gradient-to-br from-orange-50/60 via-white to-orange-50/30 p-5 sm:p-8 shadow-sm">
+            <div className="rounded-3xl border border-orange-200/70 bg-gradient-to-br from-orange-50/60 via-white to-orange-50/30 p-5 sm:p-8 shadow-sm space-y-6">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-6 space-y-4">
+                <div className={`${(product.sizeChartImg || isSiliconProduct) ? 'lg:col-span-6' : 'lg:col-span-12'} space-y-4`}>
                   <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-orange-600">
                     <Ruler className="w-3.5 h-3.5" />
                     Size Guide &amp; Usage Instructions
@@ -1159,6 +1296,11 @@ const ProductDetail = () => {
                       {resolvedSizes.map((sz) => {
                         const available = isSizeAvailable(sz);
                         const isCurrent = available && activeSizeObj?.code === sz.code;
+                        const szQty = sz.stock !== null && sz.stock !== undefined ? Number(sz.stock) : null;
+                        const effectivePrice =
+                          Number(sz.finalPrice) > 0
+                            ? Number(sz.finalPrice)
+                            : computeFinalUnitPrice(product);
                         return (
                           <button
                             key={sz.code}
@@ -1177,38 +1319,47 @@ const ProductDetail = () => {
                             <p className={`text-[10px] mt-0.5 ${!available ? 'text-red-500 font-bold' : isCurrent ? 'text-white/90' : 'text-gray-500'}`}>
                               {!available ? 'Sold Out' : sz.hint}
                             </p>
-                            <p className={`text-xs font-bold mt-1 ${!available ? 'text-gray-400' : isCurrent ? 'text-white' : 'text-orange-600'}`}>
-                              Rs. {sz.finalPrice.toLocaleString()}
-                            </p>
+                            {available && szQty !== null && (
+                              <p className={`text-[10px] font-bold mt-0.5 ${isCurrent ? 'text-amber-100' : 'text-emerald-700'}`}>
+                                {szQty} pcs available
+                              </p>
+                            )}
+                            {hasCustomSizePricing && effectivePrice > 0 && (
+                              <p className={`text-xs font-bold mt-1 ${!available ? 'text-gray-400' : isCurrent ? 'text-white' : 'text-orange-600'}`}>
+                                Rs. {effectivePrice.toLocaleString()}
+                              </p>
+                            )}
                           </button>
                         );
                       })}
                     </div>
                   )}
 
-                  <div className="rounded-2xl bg-white border border-gray-200 p-4 space-y-2 text-xs text-gray-700">
-                    <p className="font-extrabold text-gray-900 uppercase tracking-wider text-[11px]">
-                      Care &amp; Wearing Instructions:
-                    </p>
-                    <ul className="space-y-1.5 text-xs leading-relaxed">
-                      {resolvedCareLines.map((line, idx) => {
-                        const colonIdx = line.indexOf(':');
-                        return (
-                          <li key={idx}>
-                            •{' '}
-                            {colonIdx > 0 && colonIdx < 28 ? (
-                              <>
-                                <strong>{line.slice(0, colonIdx + 1)}</strong>
-                                {line.slice(colonIdx + 1)}
-                              </>
-                            ) : (
-                              line
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
+                  {resolvedCareLines.length > 0 && (
+                    <div className="rounded-2xl bg-white border border-gray-200 p-4 space-y-2 text-xs text-gray-700">
+                      <p className="font-extrabold text-gray-900 uppercase tracking-wider text-[11px]">
+                        Care &amp; Wearing Instructions:
+                      </p>
+                      <ul className="space-y-1.5 text-xs leading-relaxed">
+                        {resolvedCareLines.map((line, idx) => {
+                          const colonIdx = line.indexOf(':');
+                          return (
+                            <li key={idx}>
+                              •{' '}
+                              {colonIdx > 0 && colonIdx < 28 ? (
+                                <>
+                                  <strong>{line.slice(0, colonIdx + 1)}</strong>
+                                  {line.slice(colonIdx + 1)}
+                                </>
+                              ) : (
+                                line
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
                 </div>
 
                 {(product.sizeChartImg || isSiliconProduct) && (
@@ -1225,6 +1376,80 @@ const ProductDetail = () => {
                   </div>
                 )}
               </div>
+
+              {(isSiliconProduct || (parsedChartRows && parsedChartRows.length > 0)) && (
+                <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
+                  <table className="w-full text-xs text-left">
+                    <thead>
+                      <tr className="bg-gray-50 border-b border-gray-200 text-gray-600 font-extrabold uppercase tracking-wider text-[11px]">
+                        <th className="px-3.5 py-2.5">Tier</th>
+                        <th className="px-3.5 py-2.5">Size</th>
+                        <th className="px-3.5 py-2.5">Suitable Bra Sizes</th>
+                        <th className="px-3.5 py-2.5">Weight</th>
+                        <th className="px-3.5 py-2.5">H × W × D (cm)</th>
+                        <th className="px-3.5 py-2.5">Availability</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {resolvedSiliconChartRows.map((row, idx) => {
+                        const matchedObj = findMatchingSizeForChartRow(row);
+                        const rowAvailable = matchedObj ? isSizeAvailable(matchedObj) : stockCount > 0;
+                        const rowQty =
+                          matchedObj && matchedObj.stock !== null && matchedObj.stock !== undefined
+                            ? Number(matchedObj.stock)
+                            : null;
+                        const isCurrent = matchedObj && activeSizeObj?.code === matchedObj.code;
+                        return (
+                          <tr
+                            key={`${row.size}-${idx}`}
+                            onClick={() => {
+                              if (!matchedObj) return;
+                              if (!rowAvailable) {
+                                toast.error(`${matchedObj.label} is currently out of stock.`);
+                                return;
+                              }
+                              handleSelectSize(matchedObj);
+                              toast.success(`Selected ${matchedObj.label}`);
+                            }}
+                            className={`transition-colors ${
+                              !rowAvailable
+                                ? 'bg-gray-50 text-gray-400 cursor-not-allowed'
+                                : isCurrent
+                                ? 'bg-orange-50/90 text-orange-950 font-bold cursor-pointer'
+                                : matchedObj
+                                ? 'hover:bg-gray-50 text-gray-700 cursor-pointer'
+                                : 'text-gray-700'
+                            }`}
+                          >
+                            <td className="px-3.5 py-2.5 font-extrabold text-orange-600 whitespace-nowrap">
+                              {row.group || '—'}
+                            </td>
+                            <td className="px-3.5 py-2.5 font-bold text-gray-900 whitespace-nowrap">
+                              {row.size || '—'}
+                            </td>
+                            <td className="px-3.5 py-2.5">{row.braSizes || '—'}</td>
+                            <td className="px-3.5 py-2.5 whitespace-nowrap">{row.weight || '—'}</td>
+                            <td className="px-3.5 py-2.5 whitespace-nowrap">
+                              {[row.height, row.width, row.depth].filter(Boolean).join(' × ') || '—'}
+                            </td>
+                            <td className="px-3.5 py-2.5 whitespace-nowrap">
+                              {!rowAvailable ? (
+                                <span className="text-[11px] font-bold text-red-500">Out of Stock</span>
+                              ) : rowQty !== null ? (
+                                <span className="text-[11px] font-bold text-emerald-700">
+                                  {rowQty} pcs available
+                                </span>
+                              ) : (
+                                <span className="text-[11px] font-bold text-emerald-700">Available</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </section>
         )}
@@ -1440,26 +1665,33 @@ const ProductDetail = () => {
                         <th className="px-3 py-2.5">Suitable Bra Sizes</th>
                         <th className="px-3 py-2.5">Weight</th>
                         <th className="px-3 py-2.5">H × W × D (cm)</th>
+                        <th className="px-3 py-2.5">Availability</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                      {SILICON_SIZE_CHART_ROWS.map((row) => {
-                        const tierObj = resolvedSizes.find(
-                          (s) => s.code.toLowerCase() === row.group.toLowerCase()
-                        );
-                        const isCurrent = activeSizeObj?.code?.toLowerCase() === row.group.toLowerCase();
-                        const tierAvailable = tierObj ? isSizeAvailable(tierObj) : true;
+                      {resolvedSiliconChartRows.map((row, idx) => {
+                        const matchedObj = findMatchingSizeForChartRow(row);
+                        const isCurrent = matchedObj && activeSizeObj?.code === matchedObj.code;
+                        const tierAvailable = matchedObj ? isSizeAvailable(matchedObj) : stockCount > 0;
+                        const rowQty =
+                          matchedObj && matchedObj.stock !== null && matchedObj.stock !== undefined
+                            ? Number(matchedObj.stock)
+                            : null;
                         return (
                           <tr
-                            key={row.size}
+                            key={`${row.size}-${idx}`}
                             onClick={() => {
-                              if (!tierAvailable) {
-                                toast.error(`${row.group} is currently out of stock.`);
+                              if (!matchedObj) {
+                                toast.info(`Size ${row.size} is shown for reference.`);
                                 return;
                               }
-                              setSelectedSize(row.group);
+                              if (!tierAvailable) {
+                                toast.error(`${matchedObj.label} is currently out of stock.`);
+                                return;
+                              }
+                              handleSelectSize(matchedObj);
                               setIsSizeChartOpen(false);
-                              toast.success(`Selected ${row.group} (Size ${row.size})`);
+                              toast.success(`Selected ${matchedObj.label} (Size ${row.size})`);
                             }}
                             className={`transition-colors ${
                               !tierAvailable
@@ -1470,13 +1702,24 @@ const ProductDetail = () => {
                             }`}
                           >
                             <td className="px-3 py-2.5 font-extrabold text-orange-600 whitespace-nowrap">
-                              {row.group}
+                              {row.group || '—'}
                             </td>
-                            <td className="px-3 py-2.5 font-bold text-gray-900">{row.size}</td>
-                            <td className="px-3 py-2.5">{row.braSizes}</td>
-                            <td className="px-3 py-2.5 whitespace-nowrap">{row.weight}</td>
+                            <td className="px-3 py-2.5 font-bold text-gray-900">{row.size || '—'}</td>
+                            <td className="px-3 py-2.5">{row.braSizes || '—'}</td>
+                            <td className="px-3 py-2.5 whitespace-nowrap">{row.weight || '—'}</td>
                             <td className="px-3 py-2.5 whitespace-nowrap">
-                              {row.height} × {row.width} × {row.depth}
+                              {[row.height, row.width, row.depth].filter(Boolean).join(' × ') || '—'}
+                            </td>
+                            <td className="px-3 py-2.5 whitespace-nowrap">
+                              {!tierAvailable ? (
+                                <span className="text-[11px] font-bold text-red-500">Out of Stock</span>
+                              ) : rowQty !== null ? (
+                                <span className="text-[11px] font-bold text-emerald-700">
+                                  {rowQty} pcs
+                                </span>
+                              ) : (
+                                <span className="text-[11px] font-bold text-emerald-700">Available</span>
+                              )}
                             </td>
                           </tr>
                         );

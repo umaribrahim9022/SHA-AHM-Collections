@@ -91,6 +91,69 @@ export const SILICON_SIZE_CHART_ROWS = [
   { size: '12', group: 'Large', braSizes: '36G, 38FF, 40F, 42E, 44DD', weight: '1000g', height: '17.5', width: '18.5', depth: '9' },
 ];
 
+export const SILICON_CHART_SIZES = SILICON_SIZE_CHART_ROWS.map((row) => ({
+  code: `Size ${row.size}`,
+  label: `Size ${row.size}`,
+  hint: `${row.group} · ${row.weight} (${row.braSizes})`,
+  stock: 5,
+  originalPrice: 0,
+  finalPrice: 0,
+}));
+
+const SIZE_CHART_START = '[[SIZE_CHART_JSON]]';
+const SIZE_CHART_END = '[[/SIZE_CHART_JSON]]';
+
+const normalizeChartRow = (row = {}) => ({
+  size: String(row?.size ?? '').trim(),
+  group: String(row?.group ?? '').trim(),
+  braSizes: String(row?.braSizes ?? '').trim(),
+  weight: String(row?.weight ?? '').trim(),
+  height: String(row?.height ?? '').trim(),
+  width: String(row?.width ?? '').trim(),
+  depth: String(row?.depth ?? '').trim(),
+});
+
+export const parseInstructionsAndChart = (rawInstructions = '') => {
+  const source = String(rawInstructions || '');
+  const startIdx = source.indexOf(SIZE_CHART_START);
+  const endIdx = source.indexOf(SIZE_CHART_END);
+
+  if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
+    return { careText: source.trim(), chartRows: null };
+  }
+
+  const jsonStr = source.slice(startIdx + SIZE_CHART_START.length, endIdx).trim();
+  const careText = `${source.slice(0, startIdx)}${source.slice(endIdx + SIZE_CHART_END.length)}`.trim();
+
+  try {
+    const parsed = JSON.parse(jsonStr);
+    if (!Array.isArray(parsed)) {
+      return { careText, chartRows: null };
+    }
+    const cleaned = parsed
+      .map(normalizeChartRow)
+      .filter((r) => r.size || r.group || r.braSizes);
+    return { careText, chartRows: cleaned.length > 0 ? cleaned : null };
+  } catch {
+    return { careText, chartRows: null };
+  }
+};
+
+export const serializeInstructionsAndChart = (careText = '', chartRows = null) => {
+  const cleanCare = String(careText || '').trim();
+  const cleanedRows = Array.isArray(chartRows)
+    ? chartRows
+        .map(normalizeChartRow)
+        .filter((r) => r.size || r.group || r.braSizes)
+    : [];
+
+  if (cleanedRows.length > 0) {
+    const block = `${SIZE_CHART_START}${JSON.stringify(cleanedRows)}${SIZE_CHART_END}`;
+    return cleanCare ? `${cleanCare}\n${block}` : block;
+  }
+  return cleanCare || null;
+};
+
 export const DEFAULT_CARE_INSTRUCTIONS = `Daily Cleaning: Wash gently with mild lukewarm soapy water and pat dry with a soft towel.
 Compatible Fit: Designed for mastectomy pocket bras and supportive everyday bras.
 Safe Storage: Store inside the provided cradle box when not in use to keep its natural contour intact.
@@ -137,6 +200,7 @@ export const getPresetKeyForCategory = (catName = '', title = '') => {
 
 export const getPresetSizes = (presetKey) => {
   if (presetKey === 'silicon') return SILICON_SIZE_TIERS.map((t) => ({ ...t }));
+  if (presetKey === 'silicon-numeric') return SILICON_CHART_SIZES.map((t) => ({ ...t }));
   if (presetKey === 'undergarments') return UNDERGARMENT_SIZES.map((t) => ({ ...t, stock: 5, originalPrice: 0, finalPrice: 0 }));
   return CLOTHING_SIZES.map((t) => ({ ...t, stock: 5, originalPrice: 0, finalPrice: 0 }));
 };
@@ -144,6 +208,9 @@ export const getPresetSizes = (presetKey) => {
 export const detectPresetKeyFromSizes = (sizeEntries, catName = '', title = '') => {
   if (Array.isArray(sizeEntries) && sizeEntries.length > 0) {
     const codes = sizeEntries.map((s) => String(s?.code || s?.label || '').trim());
+    if (codes.some((c) => /^size\s*\d{1,2}$/i.test(c))) {
+      return 'silicon-numeric';
+    }
     if (codes.some((c) => /^(32|34|36|38|40|42|44|46|48|50|52)$/.test(c))) {
       return 'undergarments';
     }
